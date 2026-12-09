@@ -1,0 +1,59 @@
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 2000
+            response-timeout: 20s
+          routes:
+            - id: user-service
+              uri: ${USER_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/customers,/api/customers/**
+            - id: product-service
+              uri: ${PRODUCT_SERVICE_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/products,/api/products/**
+            - id: inventory-service
+              uri: ${INVENTORY_SERVICE_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/inventory,/api/inventory/**
+            - id: order-service
+              uri: ${ORDER_SERVICE_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/orders,/api/orders/**
+            - id: notification-service
+              uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8085}
+              predicates:
+                - Path=/api/notifications,/api/notifications/**
+            - id: user-service-health
+              uri: ${USER_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/health/user-service
+              filters:
+                - SetPath=/actuator/health
+            - id: product-service-health
+              uri: ${PRODUCT_SERVICE_URL:http://localhost:8082}
+              predicates:
+                - Path=/health/product-service
+              filters:
+                - SetPath=/actuator/health
+            - id: inventory-service-health
+              uri: ${INVENTORY_SERVICE_URL:http://localhost:8083}
+              predicates:
+                - Path=/health/inventory-service
+              filters:
+                - SetPath=/actuator/health
+            - id: order-service-health
+              uri: ${ORDER_SERVICE_URL:http://localhost:8084}
+              predicates:
+                - Path=/health/order-service
+              filters:
+                - SetPath=/actuator/health
+            - id: notification-service-health
+              uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8085}
+              predicates:
+                - Path=/health/notification-service
+              filters:
+                - SetPath=/actuator/health
