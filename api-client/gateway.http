@@ -1,0 +1,16 @@
+@baseUrl = http://localhost:8080
+
+### Gateway health
+GET {{baseUrl}}/actuator/health
+
+### Product service health through gateway
+GET {{baseUrl}}/health/product-service
+
+### Browse categories through gateway
+GET {{baseUrl}}/api/products/categories?parentCategoryId=root&limit=25
+
+### Browse storefront products through gateway
+GET {{baseUrl}}/api/products?limit=25
+
+### Full write and lifecycle workflow
+# Open ../../product-service/api-client/product-service.http (defaults to this gateway).
