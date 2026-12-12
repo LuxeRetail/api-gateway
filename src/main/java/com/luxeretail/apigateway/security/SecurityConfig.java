@@ -2,7 +2,9 @@ package com.luxeretail.apigateway.security;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
@@ -35,8 +37,7 @@ public class SecurityConfig {
     public SecurityWebFilterChain securityWebFilterChain(
             ServerHttpSecurity http,
             CorsConfigurationSource corsConfigurationSource,
-            @Value("${app.security.mode:cognito}") String securityMode
-    ) {
+            @Value("${app.security.mode:cognito}") String securityMode) {
         return http
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
@@ -55,8 +56,7 @@ public class SecurityConfig {
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource(
-            @Value("${app.cors.allowed-origins:http://localhost:3000}") String allowedOrigins
-    ) {
+            @Value("${app.cors.allowed-origins:http://localhost:3000}") String allowedOrigins) {
         List<String> origins = Arrays.stream(allowedOrigins.split(","))
                 .map(String::trim)
                 .filter(s -> !s.isBlank())
@@ -79,35 +79,49 @@ public class SecurityConfig {
     @ConditionalOnProperty(name = "app.security.mode", havingValue = "cognito", matchIfMissing = true)
     public ReactiveJwtDecoder cognitoReactiveJwtDecoder(
             @Value("${app.security.cognito.issuer-uri}") String issuerUri,
-            @Value("${app.security.cognito.client-id:}") String expectedClientId
-    ) {
+            @Value("${app.security.cognito.client-id:}") String userClientId,
+            @Value("${app.security.cognito.m2m-client-id:}") String m2mClientId) {
         NimbusReactiveJwtDecoder decoder = NimbusReactiveJwtDecoder.withIssuerLocation(issuerUri).build();
         OAuth2TokenValidator<Jwt> withIssuer = JwtValidators.createDefaultWithIssuer(issuerUri);
-        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(withIssuer, cognitoTokenValidator(expectedClientId)));
+        decoder.setJwtValidator(
+                new DelegatingOAuth2TokenValidator<>(withIssuer, cognitoTokenValidator(userClientId, m2mClientId)));
         return decoder;
     }
 
-    public static OAuth2TokenValidator<Jwt> cognitoTokenValidator(String expectedClientId) {
+    public static OAuth2TokenValidator<Jwt> cognitoTokenValidator(String userClientId, String m2mClientId) {
+        Set<String> allowedClients = new LinkedHashSet<>();
+        addNonBlank(allowedClients, userClientId);
+        addNonBlank(allowedClients, m2mClientId);
+
         return jwt -> {
             String tokenUse = jwt.getClaimAsString("token_use");
             if (!"access".equals(tokenUse) && !"id".equals(tokenUse)) {
                 return OAuth2TokenValidatorResult.failure(
-                        new OAuth2Error("invalid_token", "Cognito token_use must be 'access' or 'id'", null)
-                );
+                        new OAuth2Error("invalid_token", "Cognito token_use must be 'access' or 'id'", null));
             }
-            if (expectedClientId != null && !expectedClientId.isBlank()) {
+            if (!allowedClients.isEmpty()) {
                 String clientId = jwt.getClaimAsString("client_id");
                 List<String> audience = jwt.getAudience();
-                boolean matchesClient = expectedClientId.equals(clientId)
-                        || (audience != null && audience.contains(expectedClientId));
+                boolean matchesClient = (clientId != null && allowedClients.contains(clientId))
+                        || (audience != null && audience.stream().anyMatch(allowedClients::contains));
                 if (!matchesClient) {
                     return OAuth2TokenValidatorResult.failure(
-                            new OAuth2Error("invalid_token", "Token was not issued for this Cognito App Client", null)
-                    );
+                            new OAuth2Error("invalid_token", "Token was not issued for an allowed Cognito App Client",
+                                    null));
                 }
             }
             return OAuth2TokenValidatorResult.success();
         };
+    }
+
+    private static void addNonBlank(Set<String> target, String value) {
+        if (value != null && !value.isBlank()) {
+            for (String item : value.split(",")) {
+                if (!item.isBlank()) {
+                    target.add(item.trim());
+                }
+            }
+        }
     }
 
     @Bean

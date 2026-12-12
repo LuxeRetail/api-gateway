@@ -83,8 +83,9 @@ class ApiGatewaySecurityTest {
 
     @Test
     void cognitoValidator_validatesClientIdAndTokenUse() {
-        String clientId = "msfgcttasq0bfook4ii9d95sg";
-        OAuth2TokenValidator<Jwt> validator = SecurityConfig.cognitoTokenValidator(clientId);
+        String userClientId = "msfgcttasq0bfook4ii9d95sg";
+        String m2mClientId = "m2m-notification-client";
+        OAuth2TokenValidator<Jwt> validator = SecurityConfig.cognitoTokenValidator(userClientId, m2mClientId);
 
         Jwt validAccess = Jwt.withTokenValue("tok")
                 .header("alg", "RS256")
@@ -92,7 +93,17 @@ class ApiGatewaySecurityTest {
                 .issuedAt(Instant.now())
                 .expiresAt(Instant.now().plusSeconds(300))
                 .claim("token_use", "access")
-                .claim("client_id", clientId)
+                .claim("client_id", userClientId)
+                .build();
+
+        Jwt validM2m = Jwt.withTokenValue("tok")
+                .header("alg", "RS256")
+                .subject(m2mClientId)
+                .issuedAt(Instant.now())
+                .expiresAt(Instant.now().plusSeconds(300))
+                .claim("token_use", "access")
+                .claim("client_id", m2mClientId)
+                .claim("scope", "luxeretail-users/customers.read")
                 .build();
 
         Jwt invalidClient = Jwt.withTokenValue("tok")
@@ -105,6 +116,7 @@ class ApiGatewaySecurityTest {
                 .build();
 
         assertThat(validator.validate(validAccess).hasErrors()).isFalse();
+        assertThat(validator.validate(validM2m).hasErrors()).isFalse();
         assertThat(validator.validate(invalidClient).hasErrors()).isTrue();
     }
 }
