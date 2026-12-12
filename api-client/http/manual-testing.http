@@ -1,0 +1,1376 @@
+# Run top to bottom on the clean database. Change runId for another run.
+# First run: all IDs/tokens chain automatically. eventId must be copied from Order SQL.
+@baseUrl = http://localhost:8080
+@runId = MANUAL01
+@eventId = REPLACE_FROM_ORDER_OUTBOX
+
+### 001 Health: user health
+# @expectedStatus 200
+# Database: No new rows
+GET {{baseUrl}}/health/user-service
+
+### 002 Health: product health
+# @expectedStatus 200
+# Database: No new rows
+GET {{baseUrl}}/health/product-service
+
+### 003 Health: inventory health
+# @expectedStatus 200
+# Database: No new rows
+GET {{baseUrl}}/health/inventory-service
+
+### 004 Health: order health
+# @expectedStatus 200
+# Database: No new rows
+GET {{baseUrl}}/health/order-service
+
+### 005 Health: notification health
+# @expectedStatus 200
+# Database: No new rows
+GET {{baseUrl}}/health/notification-service
+
+### 006 Health: Gateway health
+# @expectedStatus 200
+# Database: Read only / no business row change
+GET {{baseUrl}}/actuator/health
+
+### 007 User: Admin token
+# @expectedStatus 200
+# Database: Read only / no business row change
+# @name manualAdmin
+POST {{baseUrl}}/api/users/auth/dev-token
+Content-Type: application/json
+
+{
+  "subject": "manual-admin-{{runId}}",
+  "roles": [
+    "ADMIN"
+  ]
+}
+
+### 008 User: Customer token
+# @expectedStatus 200
+# Database: Read only / no business row change
+# @name manualCustomerToken
+POST {{baseUrl}}/api/users/auth/dev-token
+Content-Type: application/json
+
+{
+  "subject": "manual-self-{{runId}}",
+  "roles": [
+    "CUSTOMER"
+  ]
+}
+
+### 009 User: Current identity
+# @expectedStatus 200
+# Database: Read only / no business row change
+GET {{baseUrl}}/api/users/me
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+
+### 010 User: Create customer
+# @expectedStatus 201
+# Database: customers: ACTIVE customer
+# @name manualCustomer
+POST {{baseUrl}}/api/users/customers
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "firstName": "Nimal",
+  "lastName": "Perera",
+  "contactEmail": "manual.{{runId}}@luxeretail.local",
+  "phoneE164": "+94771234567",
+  "locale": "en-US",
+  "marketingOptIn": false
+}
+
+### 011 User: Duplicate email rejected
+# @expectedStatus 409
+# Database: No second customer
+POST {{baseUrl}}/api/users/customers
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "firstName": "Nimal",
+  "lastName": "Perera",
+  "contactEmail": "manual.{{runId}}@luxeretail.local",
+  "phoneE164": "+94771234567",
+  "locale": "en-US",
+  "marketingOptIn": false
+}
+
+### 012 User: Invalid email rejected
+# @expectedStatus 400
+# Database: No new row
+POST {{baseUrl}}/api/users/customers
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "firstName": "Nimal",
+  "lastName": "Perera",
+  "contactEmail": "invalid",
+  "phoneE164": "+94771234567",
+  "locale": "en-US",
+  "marketingOptIn": false
+}
+
+### 013 User: List customers
+# @expectedStatus 200
+# Database: Read only / no business row change
+GET {{baseUrl}}/api/users/customers
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+
+### 014 User: Get customer
+# @expectedStatus 200
+# Database: Read only / no business row change
+GET {{baseUrl}}/api/users/customers/{{manualCustomer.response.body.$.customerId}}
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+
+### 015 User: Update customer
+# @expectedStatus 200
+# Database: customers.first_name updated
+PATCH {{baseUrl}}/api/users/customers/{{manualCustomer.response.body.$.customerId}}
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "firstName": "Nimal Updated"
+}
+
+### 016 User: Customer list needs auth
+# @expectedStatus 401
+# Database: Read only / no business row change
+GET {{baseUrl}}/api/users/customers
+
+### 017 User: Customer cannot list roles
+# @expectedStatus 403
+# Database: Read only / no business row change
+GET {{baseUrl}}/api/users/roles
+Authorization: Bearer {{manualCustomerToken.response.body.$.accessToken}}
+
+### 018 User: Add address
+# @expectedStatus 201
+# Database: customer_addresses; customer default address ID
+# @name manualAddress
+POST {{baseUrl}}/api/users/customers/{{manualCustomer.response.body.$.customerId}}/addresses
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "label": "Home",
+  "recipientName": "Nimal Perera",
+  "line1": "12 Galle Road",
+  "city": "Colombo",
+  "postalCode": "00100",
+  "countryCode": "LK",
+  "setAsDefaultShipping": true
+}
+
+### 019 User: List addresses
+# @expectedStatus 200
+# Database: Read only / no business row change
+GET {{baseUrl}}/api/users/customers/{{manualCustomer.response.body.$.customerId}}/addresses
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+
+### 020 User: Get address
+# @expectedStatus 200
+# Database: Read only / no business row change
+GET {{baseUrl}}/api/users/customers/{{manualCustomer.response.body.$.customerId}}/addresses/{{manualAddress.response.body.$.addressId}}
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+
+### 021 User: Update address
+# @expectedStatus 200
+# Database: customer_addresses.line1 updated
+PUT {{baseUrl}}/api/users/customers/{{manualCustomer.response.body.$.customerId}}/addresses/{{manualAddress.response.body.$.addressId}}
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "label": "Home",
+  "recipientName": "Nimal Perera",
+  "line1": "14 Galle Road",
+  "city": "Colombo",
+  "postalCode": "00100",
+  "countryCode": "LK",
+  "setAsDefaultShipping": true
+}
+
+### 022 User: Create employee
+# @expectedStatus 201
+# Database: employees: ACTIVE
+# @name manualEmployee
+POST {{baseUrl}}/api/users/employees
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "employeeNumber": "MANUAL-{{runId}}",
+  "firstName": "Kamal",
+  "lastName": "Silva",
+  "workEmail": "staff.{{runId}}@luxeretail.local"
+}
+
+### 023 User: List employees
+# @expectedStatus 200
+# Database: Read only / no business row change
+GET {{baseUrl}}/api/users/employees
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+
+### 024 User: Get employee
+# @expectedStatus 200
+# Database: Read only / no business row change
+GET {{baseUrl}}/api/users/employees/{{manualEmployee.response.body.$.employeeId}}
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+
+### 025 User: Update employee
+# @expectedStatus 200
+# Database: employees.job_title updated
+PATCH {{baseUrl}}/api/users/employees/{{manualEmployee.response.body.$.employeeId}}
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "jobTitle": "Store Manager"
+}
+
+### 026 User: Self onboard customer
+# @expectedStatus 201
+# Database: customers, auth_principals, role_assignments and audit
+# @name manualSelf
+POST {{baseUrl}}/api/users/me/customer
+Authorization: Bearer {{manualCustomerToken.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "firstName": "Nimal",
+  "lastName": "Perera",
+  "contactEmail": "self.{{runId}}@luxeretail.local",
+  "phoneE164": "+94771234567",
+  "locale": "en-US",
+  "marketingOptIn": false
+}
+
+### 027 User: Read linked self identity
+# @expectedStatus 200
+# Database: Read only / no business row change
+GET {{baseUrl}}/api/users/me
+Authorization: Bearer {{manualCustomerToken.response.body.$.accessToken}}
+
+### 028 User: Create role
+# @expectedStatus 201
+# Database: roles: custom role
+POST {{baseUrl}}/api/users/roles
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "roleCode": "MANUAL_{{runId}}",
+  "name": "Manual tester"
+}
+
+### 029 User: List roles
+# @expectedStatus 200
+# Database: Read only / no business row change
+GET {{baseUrl}}/api/users/roles
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+
+### 030 User: Get role
+# @expectedStatus 200
+# Database: Read only / no business row change
+GET {{baseUrl}}/api/users/roles/MANUAL_{{runId}}
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+
+### 031 User: Add permission
+# @expectedStatus 201
+# Database: role_permissions: new pair
+POST {{baseUrl}}/api/users/roles/MANUAL_{{runId}}/permissions
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "permissionCode": "catalog:read"
+}
+
+### 032 User: Link principal
+# @expectedStatus 201
+# Database: auth_principals + audit
+# @name manualPrincipal
+POST {{baseUrl}}/api/users/principals
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "issuer": "https://local.luxeretail.dev",
+  "subject": "manual-linked-{{runId}}",
+  "profileType": "CUSTOMER",
+  "profileId": "{{manualCustomer.response.body.$.customerId}}"
+}
+
+### 033 User: Missing profile rejected
+# @expectedStatus 404
+# Database: No orphan principal
+POST {{baseUrl}}/api/users/principals
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "issuer": "https://local.luxeretail.dev",
+  "subject": "missing-{{runId}}",
+  "profileType": "CUSTOMER",
+  "profileId": "missing-customer"
+}
+
+### 034 User: Get principal
+# @expectedStatus 200
+# Database: Read only / no business row change
+GET {{baseUrl}}/api/users/principals?principalKey=https%3A%2F%2Flocal.luxeretail.dev%23manual-linked-{{runId}}
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+
+### 035 User: Find principal by profile
+# @expectedStatus 200
+# Database: Read only / no business row change
+GET {{baseUrl}}/api/users/principals/by-profile/{{manualCustomer.response.body.$.customerId}}
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+
+### 036 User: Update principal status
+# @expectedStatus 200
+# Database: auth_principals + audit
+PATCH {{baseUrl}}/api/users/principals/status
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "principalKey": "{{manualPrincipal.response.body.$.principalKey}}",
+  "status": "ACTIVE"
+}
+
+### 037 User: Assign role
+# @expectedStatus 201
+# Database: role_assignments + audit
+POST {{baseUrl}}/api/users/principals/roles
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "principalKey": "{{manualPrincipal.response.body.$.principalKey}}",
+  "roleCode": "MANUAL_{{runId}}",
+  "scopeType": "GLOBAL",
+  "scopeId": "*"
+}
+
+### 038 User: Unknown role rejected
+# @expectedStatus 404
+# Database: No new assignment
+POST {{baseUrl}}/api/users/principals/roles
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "principalKey": "{{manualPrincipal.response.body.$.principalKey}}",
+  "roleCode": "MISSING_ROLE",
+  "scopeType": "GLOBAL",
+  "scopeId": "*"
+}
+
+### 039 User: List assignments
+# @expectedStatus 200
+# Database: Read only / no business row change
+GET {{baseUrl}}/api/users/principals/roles?principalKey=https%3A%2F%2Flocal.luxeretail.dev%23manual-linked-{{runId}}
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+
+### 040 User: Read authorization audit
+# @expectedStatus 200
+# Database: Read only / no business row change
+GET {{baseUrl}}/api/users/principals/audit?principalKey=https%3A%2F%2Flocal.luxeretail.dev%23manual-linked-{{runId}}
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+
+### 041 Product: Create root category
+# @expectedStatus 201
+# Database: categories: DRAFT, creator employee ID
+# @name manualCategory
+POST {{baseUrl}}/api/products/categories
+Content-Type: application/json
+
+{
+  "name": "Electronics",
+  "slug": "manual-electronics-{{runId}}",
+  "employeeId": "{{manualEmployee.response.body.$.employeeId}}"
+}
+
+### 042 Product: Create child category
+# @expectedStatus 201
+# Database: categories: child parent reference
+# @name manualChild
+POST {{baseUrl}}/api/products/categories
+Content-Type: application/json
+
+{
+  "name": "Headphones",
+  "slug": "headphones-{{runId}}",
+  "employeeId": "{{manualEmployee.response.body.$.employeeId}}",
+  "parentCategoryId": "{{manualCategory.response.body.$.categoryId}}"
+}
+
+### 043 Product: Unknown parent rejected
+# @expectedStatus 404
+# Database: No new category
+POST {{baseUrl}}/api/products/categories
+Content-Type: application/json
+
+{
+  "name": "Electronics",
+  "slug": "manual-electronics-{{runId}}",
+  "employeeId": "{{manualEmployee.response.body.$.employeeId}}",
+  "parentCategoryId": "missing-category"
+}
+
+### 044 Product: Get category
+# @expectedStatus 200
+# Database: Read only / no business row change
+GET {{baseUrl}}/api/products/categories/{{manualCategory.response.body.$.categoryId}}
+
+### 045 Product: Update category
+# @expectedStatus 204
+# Database: categories name/slug updated
+PUT {{baseUrl}}/api/products/categories/{{manualCategory.response.body.$.categoryId}}
+Content-Type: application/json
+
+{
+  "name": "Manual Electronics",
+  "slug": "manual-electronics-{{runId}}"
+}
+
+### 046 Product: Move child to root
+# @expectedStatus 204
+# Database: child parent removed
+PUT {{baseUrl}}/api/products/categories/{{manualChild.response.body.$.categoryId}}/parent
+Content-Type: application/json
+
+{
+  "parentCategoryId": null
+}
+
+### 047 Product: Category breadcrumb
+# @expectedStatus 200
+# Database: Read only / no business row change
+GET {{baseUrl}}/api/products/categories/{{manualCategory.response.body.$.categoryId}}/breadcrumb
+
+### 048 Product: Browse root categories
+# @expectedStatus 200
+# Database: Read only / no business row change
+GET {{baseUrl}}/api/products/categories?parentCategoryId=root&limit=25
+
+### 049 Product: Activate category
+# @expectedStatus 204
+# Database: category ACTIVE
+PUT {{baseUrl}}/api/products/categories/{{manualCategory.response.body.$.categoryId}}/status
+Content-Type: application/json
+
+{
+  "status": "ACTIVE"
+}
+
+### 050 Product: Unknown category rejected
+# @expectedStatus 404
+# Database: No new product
+POST {{baseUrl}}/api/products
+Content-Type: application/json
+
+{
+  "categoryId": "missing-category",
+  "name": "Wireless Headphones",
+  "slug": "headphones-{{runId}}",
+  "brand": "LuxeRetail",
+  "employeeId": "{{manualEmployee.response.body.$.employeeId}}"
+}
+
+### 051 Product: Create draft product
+# @expectedStatus 201
+# Database: products: DRAFT; creator employee ID
+# @name manualProduct
+POST {{baseUrl}}/api/products
+Content-Type: application/json
+
+{
+  "categoryId": "{{manualCategory.response.body.$.categoryId}}",
+  "name": "Wireless Headphones",
+  "slug": "headphones-{{runId}}",
+  "brand": "LuxeRetail",
+  "employeeId": "{{manualEmployee.response.body.$.employeeId}}"
+}
+
+### 052 Product: Get product
+# @expectedStatus 200
+# Database: Read only / no business row change
+GET {{baseUrl}}/api/products/{{manualProduct.response.body.$.productId}}
+
+### 053 Product: Update product
+# @expectedStatus 204
+# Database: products: new name/slug
+PUT {{baseUrl}}/api/products/{{manualProduct.response.body.$.productId}}
+Content-Type: application/json
+
+{
+  "categoryId": "{{manualCategory.response.body.$.categoryId}}",
+  "name": "Wireless Headphones Pro",
+  "slug": "headphones-pro-{{runId}}",
+  "brand": "LuxeRetail"
+}
+
+### 054 Product: Activation without active variant rejected
+# @expectedStatus 409
+# Database: product stays DRAFT
+PUT {{baseUrl}}/api/products/{{manualProduct.response.body.$.productId}}/status
+Content-Type: application/json
+
+{
+  "status": "ACTIVE"
+}
+
+### 055 Product: Invalid price rejected
+# @expectedStatus 400
+# Database: No variant row
+POST {{baseUrl}}/api/products/{{manualProduct.response.body.$.productId}}/variants
+Content-Type: application/json
+
+{
+  "sku": "MANUAL-{{runId}}",
+  "variantName": "Black",
+  "optionValues": {
+    "color": "Black"
+  },
+  "unitPriceMinor": -1,
+  "currency": "USD",
+  "weightGrams": 250
+}
+
+### 056 Product: Add variant
+# @expectedStatus 201
+# Database: product_variants + products.variant_skus
+POST {{baseUrl}}/api/products/{{manualProduct.response.body.$.productId}}/variants
+Content-Type: application/json
+
+{
+  "sku": "MANUAL-{{runId}}",
+  "variantName": "Black",
+  "optionValues": {
+    "color": "Black"
+  },
+  "unitPriceMinor": 4999,
+  "currency": "USD",
+  "weightGrams": 250
+}
+
+### 057 Product: Duplicate SKU rejected
+# @expectedStatus 409
+# Database: No duplicate variant
+POST {{baseUrl}}/api/products/{{manualProduct.response.body.$.productId}}/variants
+Content-Type: application/json
+
+{
+  "sku": "MANUAL-{{runId}}",
+  "variantName": "Black",
+  "optionValues": {
+    "color": "Black"
+  },
+  "unitPriceMinor": 4999,
+  "currency": "USD",
+  "weightGrams": 250
+}
+
+### 058 Product: Edit variant
+# @expectedStatus 204
+# Database: variant attributes updated
+PUT {{baseUrl}}/api/products/{{manualProduct.response.body.$.productId}}/variants/MANUAL-{{runId}}
+Content-Type: application/json
+
+{
+  "variantName": "Matte Black",
+  "optionValues": {
+    "color": "Matte Black"
+  },
+  "weightGrams": 240
+}
+
+### 059 Product: Set variant price
+# @expectedStatus 204
+# Database: variant price 5999
+PUT {{baseUrl}}/api/products/{{manualProduct.response.body.$.productId}}/variants/MANUAL-{{runId}}/price
+Content-Type: application/json
+
+{
+  "unitPriceMinor": 5999,
+  "currency": "USD"
+}
+
+### 060 Product: Activate variant
+# @expectedStatus 204
+# Database: variant ACTIVE
+PUT {{baseUrl}}/api/products/{{manualProduct.response.body.$.productId}}/variants/MANUAL-{{runId}}/status
+Content-Type: application/json
+
+{
+  "status": "ACTIVE"
+}
+
+### 061 Product: Activate product
+# @expectedStatus 204
+# Database: product ACTIVE
+PUT {{baseUrl}}/api/products/{{manualProduct.response.body.$.productId}}/status
+Content-Type: application/json
+
+{
+  "status": "ACTIVE"
+}
+
+### 062 Product: Browse storefront
+# @expectedStatus 200
+# Database: Read only / no business row change
+GET {{baseUrl}}/api/products?limit=25
+
+### 063 Product: Sellable SKU lookup
+# @expectedStatus 200
+# Database: USD 5999, Wireless Headphones Pro
+GET {{baseUrl}}/api/products/variants/MANUAL-{{runId}}
+
+### 064 Product: Invalid pagination rejected
+# @expectedStatus 400
+# Database: Read only / no business row change
+GET {{baseUrl}}/api/products?limit=101
+
+### 065 Inventory: Missing warehouse rejected
+# @expectedStatus 404
+# Database: No stock row
+PUT {{baseUrl}}/api/inventory/stock/MANUAL-{{runId}}/MISSING-LOCATION
+Content-Type: application/json
+
+{
+  "onHandQty": 5,
+  "expectedVersion": 0
+}
+
+### 066 Inventory: Invalid time zone rejected
+# @expectedStatus 400
+# Database: Read only / no business row change
+PUT {{baseUrl}}/api/inventory/locations/CMB-01
+Content-Type: application/json
+
+{
+  "name": "Colombo",
+  "countryCode": "LK",
+  "timezone": "Bad/Zone"
+}
+
+### 067 Inventory: Create warehouse
+# @expectedStatus 200
+# Database: inventory_locations: CMB-01
+PUT {{baseUrl}}/api/inventory/locations/CMB-01
+Content-Type: application/json
+
+{
+  "name": "Colombo Warehouse",
+  "countryCode": "LK",
+  "timezone": "Asia/Colombo"
+}
+
+### 068 Inventory: Create stock
+# @expectedStatus 200
+# Database: stock: onHand=5 reserved=0 available=5 version=1
+# @name manualInitialStock
+PUT {{baseUrl}}/api/inventory/stock/MANUAL-{{runId}}/CMB-01
+Content-Type: application/json
+
+{
+  "onHandQty": 5,
+  "expectedVersion": 0
+}
+
+### 069 Inventory: Read initial stock
+# @expectedStatus 200
+# Database: Read only / no business row change
+GET {{baseUrl}}/api/inventory/stock/MANUAL-{{runId}}/CMB-01
+
+### 070 Inventory: Stale version rejected
+# @expectedStatus 409
+# Database: Stock unchanged
+PUT {{baseUrl}}/api/inventory/stock/MANUAL-{{runId}}/CMB-01
+Content-Type: application/json
+
+{
+  "onHandQty": 99,
+  "expectedVersion": 0
+}
+
+### 071 Inventory: Negative stock rejected
+# @expectedStatus 400
+# Database: Stock unchanged
+PUT {{baseUrl}}/api/inventory/stock/MANUAL-{{runId}}/CMB-01
+Content-Type: application/json
+
+{
+  "onHandQty": -1,
+  "expectedVersion": 1
+}
+
+### 072 User: Suspend customer
+# @expectedStatus 200
+# Database: customers.status INACTIVE
+PATCH {{baseUrl}}/api/users/customers/{{manualCustomer.response.body.$.customerId}}
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "status": "INACTIVE"
+}
+
+### 073 Checkout: Inactive customer rejected
+# @expectedStatus 409
+# Database: No order or reservation
+POST {{baseUrl}}/api/orders
+X-Customer-Id: {{manualCustomer.response.body.$.customerId}}
+Idempotency-Key: inactive-customer-{{runId}}
+Content-Type: application/json
+
+{
+  "currency": "USD",
+  "items": [
+    {
+      "sku": "MANUAL-{{runId}}",
+      "productName": "FORGED NAME",
+      "unitPriceMinor": 1,
+      "quantity": 2
+    }
+  ],
+  "shippingAddress": {
+    "recipientName": "Nimal Perera",
+    "line1": "14 Galle Road",
+    "city": "Colombo",
+    "postalCode": "00100",
+    "countryCode": "LK"
+  }
+}
+
+### 074 User: Reactivate customer
+# @expectedStatus 200
+# Database: customers.status ACTIVE
+PATCH {{baseUrl}}/api/users/customers/{{manualCustomer.response.body.$.customerId}}
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "status": "ACTIVE"
+}
+
+### 075 Checkout: Missing customer rejected
+# @expectedStatus 404
+# Database: No order or reservation
+POST {{baseUrl}}/api/orders
+X-Customer-Id: missing-customer
+Idempotency-Key: missing-customer-{{runId}}
+Content-Type: application/json
+
+{
+  "currency": "USD",
+  "items": [
+    {
+      "sku": "MANUAL-{{runId}}",
+      "productName": "FORGED NAME",
+      "unitPriceMinor": 1,
+      "quantity": 2
+    }
+  ],
+  "shippingAddress": {
+    "recipientName": "Nimal Perera",
+    "line1": "14 Galle Road",
+    "city": "Colombo",
+    "postalCode": "00100",
+    "countryCode": "LK"
+  }
+}
+
+### 076 Product: Make product inactive
+# @expectedStatus 204
+# Database: Read only / no business row change
+PUT {{baseUrl}}/api/products/{{manualProduct.response.body.$.productId}}/status
+Content-Type: application/json
+
+{
+  "status": "INACTIVE"
+}
+
+### 077 Checkout: Inactive product rejected
+# @expectedStatus 409
+# Database: No order or reservation
+POST {{baseUrl}}/api/orders
+X-Customer-Id: {{manualCustomer.response.body.$.customerId}}
+Idempotency-Key: inactive-product-{{runId}}
+Content-Type: application/json
+
+{
+  "currency": "USD",
+  "items": [
+    {
+      "sku": "MANUAL-{{runId}}",
+      "productName": "FORGED NAME",
+      "unitPriceMinor": 1,
+      "quantity": 2
+    }
+  ],
+  "shippingAddress": {
+    "recipientName": "Nimal Perera",
+    "line1": "14 Galle Road",
+    "city": "Colombo",
+    "postalCode": "00100",
+    "countryCode": "LK"
+  }
+}
+
+### 078 Product: Reactivate product
+# @expectedStatus 204
+# Database: Read only / no business row change
+PUT {{baseUrl}}/api/products/{{manualProduct.response.body.$.productId}}/status
+Content-Type: application/json
+
+{
+  "status": "ACTIVE"
+}
+
+### 079 Checkout: Unknown SKU rejected
+# @expectedStatus 409
+# Database: No order or reservation
+POST {{baseUrl}}/api/orders
+X-Customer-Id: {{manualCustomer.response.body.$.customerId}}
+Idempotency-Key: missing-sku-{{runId}}
+Content-Type: application/json
+
+{
+  "currency": "USD",
+  "items": [
+    {
+      "sku": "MISSING-{{runId}}",
+      "quantity": 2
+    }
+  ],
+  "shippingAddress": {
+    "recipientName": "Nimal Perera",
+    "line1": "14 Galle Road",
+    "city": "Colombo",
+    "postalCode": "00100",
+    "countryCode": "LK"
+  }
+}
+
+### 080 Checkout: Currency mismatch rejected
+# @expectedStatus 400
+# Database: No order or reservation
+POST {{baseUrl}}/api/orders
+X-Customer-Id: {{manualCustomer.response.body.$.customerId}}
+Idempotency-Key: wrong-currency-{{runId}}
+Content-Type: application/json
+
+{
+  "currency": "LKR",
+  "items": [
+    {
+      "sku": "MANUAL-{{runId}}",
+      "productName": "FORGED NAME",
+      "unitPriceMinor": 1,
+      "quantity": 2
+    }
+  ],
+  "shippingAddress": {
+    "recipientName": "Nimal Perera",
+    "line1": "14 Galle Road",
+    "city": "Colombo",
+    "postalCode": "00100",
+    "countryCode": "LK"
+  }
+}
+
+### 081 Checkout: Insufficient stock rejected
+# @expectedStatus 409
+# Database: FAILED order and outbox; stock unchanged
+POST {{baseUrl}}/api/orders
+X-Customer-Id: {{manualCustomer.response.body.$.customerId}}
+Idempotency-Key: sold-out-{{runId}}
+Content-Type: application/json
+
+{
+  "currency": "USD",
+  "items": [
+    {
+      "sku": "MANUAL-{{runId}}",
+      "quantity": 99
+    }
+  ],
+  "shippingAddress": {
+    "recipientName": "Nimal Perera",
+    "line1": "14 Galle Road",
+    "city": "Colombo",
+    "postalCode": "00100",
+    "countryCode": "LK"
+  }
+}
+
+### 082 Checkout: Create checkout
+# @expectedStatus 201
+# Database: RESERVED order + items + 2 addresses + history + outbox; stock available=3
+# @name manualCheckout
+POST {{baseUrl}}/api/orders
+X-Customer-Id: {{manualCustomer.response.body.$.customerId}}
+Idempotency-Key: checkout-{{runId}}
+Content-Type: application/json
+
+{
+  "currency": "USD",
+  "items": [
+    {
+      "sku": "MANUAL-{{runId}}",
+      "productName": "FORGED NAME",
+      "unitPriceMinor": 1,
+      "quantity": 2
+    }
+  ],
+  "shippingAddress": {
+    "recipientName": "Nimal Perera",
+    "line1": "14 Galle Road",
+    "city": "Colombo",
+    "postalCode": "00100",
+    "countryCode": "LK"
+  }
+}
+
+### 083 Checkout: Get persisted order
+# @expectedStatus 200
+# Database: totalMinor=11998; authoritative Product name/price
+GET {{baseUrl}}/api/orders/{{manualCheckout.response.body.$.orderId}}
+X-Customer-Id: {{manualCustomer.response.body.$.customerId}}
+
+### 084 Checkout: List customer orders
+# @expectedStatus 200
+# Database: Read only / no business row change
+GET {{baseUrl}}/api/orders?customerId={{manualCustomer.response.body.$.customerId}}
+X-Customer-Id: {{manualCustomer.response.body.$.customerId}}
+
+### 085 Checkout: Replay checkout
+# @expectedStatus 200
+# Database: Same ID/11998; no extra stock hold
+POST {{baseUrl}}/api/orders
+X-Customer-Id: {{manualCustomer.response.body.$.customerId}}
+Idempotency-Key: checkout-{{runId}}
+Content-Type: application/json
+
+{
+  "currency": "USD",
+  "items": [
+    {
+      "sku": "MANUAL-{{runId}}",
+      "productName": "FORGED NAME",
+      "unitPriceMinor": 1,
+      "quantity": 2
+    }
+  ],
+  "shippingAddress": {
+    "recipientName": "Nimal Perera",
+    "line1": "14 Galle Road",
+    "city": "Colombo",
+    "postalCode": "00100",
+    "countryCode": "LK"
+  }
+}
+
+### 086 Checkout: Retry completed reservation
+# @expectedStatus 200
+# Database: Already RESERVED; no duplicate hold
+POST {{baseUrl}}/api/orders/{{manualCheckout.response.body.$.orderId}}/reserve
+X-Customer-Id: {{manualCustomer.response.body.$.customerId}}
+
+### 087 Inventory: Read reserved stock
+# @expectedStatus 200
+# Database: onHand=5 reserved=2 available=3
+# @name manualReservedStock
+GET {{baseUrl}}/api/inventory/stock/MANUAL-{{runId}}/CMB-01
+
+### 088 Inventory: Cannot remove held stock
+# @expectedStatus 409
+# Database: Stock unchanged
+PUT {{baseUrl}}/api/inventory/stock/MANUAL-{{runId}}/CMB-01
+Content-Type: application/json
+
+{
+  "onHandQty": 1,
+  "expectedVersion": {{manualReservedStock.response.body.$.version}}
+}
+
+### 089 Product: Price changes affect future orders only
+# @expectedStatus 204
+# Database: Read only / no business row change
+PUT {{baseUrl}}/api/products/{{manualProduct.response.body.$.productId}}/variants/MANUAL-{{runId}}/price
+Content-Type: application/json
+
+{
+  "unitPriceMinor": 6500,
+  "currency": "USD"
+}
+
+### 090 Checkout: Replay keeps original price
+# @expectedStatus 200
+# Database: 11998 remains; does not become 13000
+POST {{baseUrl}}/api/orders
+X-Customer-Id: {{manualCustomer.response.body.$.customerId}}
+Idempotency-Key: checkout-{{runId}}
+Content-Type: application/json
+
+{
+  "currency": "USD",
+  "items": [
+    {
+      "sku": "MANUAL-{{runId}}",
+      "productName": "FORGED NAME",
+      "unitPriceMinor": 1,
+      "quantity": 2
+    }
+  ],
+  "shippingAddress": {
+    "recipientName": "Nimal Perera",
+    "line1": "14 Galle Road",
+    "city": "Colombo",
+    "postalCode": "00100",
+    "countryCode": "LK"
+  }
+}
+
+### 091 Checkout: Cancel checkout
+# @expectedStatus 200
+# Database: CANCELLED order + outbox/history; stock available=5
+POST {{baseUrl}}/api/orders/{{manualCheckout.response.body.$.orderId}}/cancel?reason=manual-test
+X-Customer-Id: {{manualCustomer.response.body.$.customerId}}
+
+### 092 Checkout: Cancel replay
+# @expectedStatus 200
+# Database: No double release
+POST {{baseUrl}}/api/orders/{{manualCheckout.response.body.$.orderId}}/cancel?reason=manual-test
+X-Customer-Id: {{manualCustomer.response.body.$.customerId}}
+
+### 093 Inventory: Read released stock
+# @expectedStatus 200
+# Database: onHand=5 reserved=0 available=5
+GET {{baseUrl}}/api/inventory/stock/MANUAL-{{runId}}/CMB-01
+
+### 094 Inventory: Single reserve
+# @expectedStatus 200
+# Database: stock reserved=2; reservation RESERVED
+POST {{baseUrl}}/api/inventory/reserve
+Content-Type: application/json
+
+{
+  "orderId": "HOLD-{{runId}}",
+  "sku": "MANUAL-{{runId}}",
+  "locationId": "CMB-01",
+  "quantity": 2
+}
+
+### 095 Inventory: Single reserve replay
+# @expectedStatus 200
+# Database: No double hold
+POST {{baseUrl}}/api/inventory/reserve
+Content-Type: application/json
+
+{
+  "orderId": "HOLD-{{runId}}",
+  "sku": "MANUAL-{{runId}}",
+  "locationId": "CMB-01",
+  "quantity": 2
+}
+
+### 096 Inventory: Single release
+# @expectedStatus 200
+# Database: stock reserved=0; reservation RELEASED
+POST {{baseUrl}}/api/inventory/release
+Content-Type: application/json
+
+{
+  "orderId": "HOLD-{{runId}}",
+  "sku": "MANUAL-{{runId}}",
+  "locationId": "CMB-01"
+}
+
+### 097 Inventory: Single sale reserve
+# @expectedStatus 200
+# Database: Read only / no business row change
+POST {{baseUrl}}/api/inventory/reserve
+Content-Type: application/json
+
+{
+  "orderId": "SALE-{{runId}}",
+  "sku": "MANUAL-{{runId}}",
+  "locationId": "CMB-01",
+  "quantity": 2
+}
+
+### 098 Inventory: Confirm sale
+# @expectedStatus 200
+# Database: onHand=3 reserved=0 available=3; reservation CONFIRMED
+POST {{baseUrl}}/api/inventory/confirm
+Content-Type: application/json
+
+{
+  "orderId": "SALE-{{runId}}",
+  "sku": "MANUAL-{{runId}}",
+  "locationId": "CMB-01"
+}
+
+### 099 Inventory: Atomic cart failure
+# @expectedStatus 409
+# Database: No partial hold
+POST {{baseUrl}}/api/inventory/reservations
+Content-Type: application/json
+
+{
+  "orderId": "BATCH-{{runId}}",
+  "idempotencyKey": "bad-batch-{{runId}}",
+  "items": [
+    {
+      "sku": "MANUAL-{{runId}}",
+      "quantity": 2
+    },
+    {
+      "sku": "MISSING-{{runId}}",
+      "quantity": 1
+    }
+  ]
+}
+
+### 100 Inventory: Atomic reserve
+# @expectedStatus 201
+# Database: onHand=3 reserved=2 available=1; BATCH reservation
+# @name manualBatch
+POST {{baseUrl}}/api/inventory/reservations
+Content-Type: application/json
+
+{
+  "orderId": "BATCH-{{runId}}",
+  "idempotencyKey": "batch-{{runId}}",
+  "items": [
+    {
+      "sku": "MANUAL-{{runId}}",
+      "quantity": 2
+    }
+  ]
+}
+
+### 101 Inventory: Atomic reserve replay
+# @expectedStatus 200
+# Database: Same reservation ID
+POST {{baseUrl}}/api/inventory/reservations
+Content-Type: application/json
+
+{
+  "orderId": "BATCH-{{runId}}",
+  "idempotencyKey": "batch-{{runId}}",
+  "items": [
+    {
+      "sku": "MANUAL-{{runId}}",
+      "quantity": 2
+    }
+  ]
+}
+
+### 102 Inventory: Conflicting idempotency key rejected
+# @expectedStatus 409
+# Database: No extra hold
+POST {{baseUrl}}/api/inventory/reservations
+Content-Type: application/json
+
+{
+  "orderId": "DIFFERENT-{{runId}}",
+  "idempotencyKey": "batch-{{runId}}",
+  "items": [
+    {
+      "sku": "MANUAL-{{runId}}",
+      "quantity": 2
+    }
+  ]
+}
+
+### 103 Inventory: Atomic release
+# @expectedStatus 204
+# Database: onHand=3 reserved=0 available=3
+POST {{baseUrl}}/api/inventory/reservations/{{manualBatch.response.body.$.reservationId}}/release
+
+### 104 Inventory: Final stock
+# @expectedStatus 200
+# Database: onHand=3 reserved=0 available=3
+GET {{baseUrl}}/api/inventory/stock/MANUAL-{{runId}}/CMB-01
+
+### 105 Notification: Read event delivery (copy eventId from SQL)
+# @expectedStatus 200
+# Database: SENT means simulated local email; allow up to 45 seconds
+GET {{baseUrl}}/api/notifications/events/{{eventId}}
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+
+### 106 Notification: Unauthenticated delivery lookup rejected
+# @expectedStatus 401
+# Database: Read only / no business row change
+GET {{baseUrl}}/api/notifications/events/{{eventId}}
+
+### 107 Notification: Customer delivery lookup rejected
+# @expectedStatus 403
+# Database: Read only / no business row change
+GET {{baseUrl}}/api/notifications/events/{{eventId}}
+Authorization: Bearer {{manualCustomerToken.response.body.$.accessToken}}
+
+### 108 Product: Unknown creator employee is rejected
+# @expectedStatus 404
+# Database: No category is written; creator must exist and be active in User
+POST {{baseUrl}}/api/products/categories
+Content-Type: application/json
+
+{
+  "name": "Electronics",
+  "slug": "gap-category-{{runId}}",
+  "employeeId": "MISSING_EMPLOYEE"
+}
+
+### 109 Inventory: Unknown catalog SKU is rejected
+# @expectedStatus 404
+# Database: No stock is written; SKU must exist in Product
+PUT {{baseUrl}}/api/inventory/stock/ORPHAN-{{runId}}/CMB-01
+Content-Type: application/json
+
+{
+  "onHandQty": 1,
+  "expectedVersion": 0
+}
+
+### 110 User: Delete address
+# @expectedStatus 204
+# Database: Address removed and customer default cleared
+DELETE {{baseUrl}}/api/users/customers/{{manualCustomer.response.body.$.customerId}}/addresses/{{manualAddress.response.body.$.addressId}}
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+
+### 111 User: Deleted address is missing
+# @expectedStatus 404
+# Database: Read only / no business row change
+GET {{baseUrl}}/api/users/customers/{{manualCustomer.response.body.$.customerId}}/addresses/{{manualAddress.response.body.$.addressId}}
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+
+### 112 User: Revoke custom role
+# @expectedStatus 204
+# Database: Assignment removed; audit appended
+DELETE {{baseUrl}}/api/users/principals/roles?principalKey=https%3A%2F%2Flocal.luxeretail.dev%23manual-linked-{{runId}}&scopeRoleKey=GLOBAL%23%2A%23MANUAL_{{runId}}
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+
+### 113 User: Remove custom permission
+# @expectedStatus 204
+# Database: Permission pair removed
+DELETE {{baseUrl}}/api/users/roles/MANUAL_{{runId}}/permissions/catalog:read
+Authorization: Bearer {{manualAdmin.response.body.$.accessToken}}
+
+### 114 Product: Cannot deactivate last active variant
+# @expectedStatus 409
+# Database: Active product retains active variant
+PUT {{baseUrl}}/api/products/{{manualProduct.response.body.$.productId}}/variants/MANUAL-{{runId}}/status
+Content-Type: application/json
+
+{
+  "status": "INACTIVE"
+}
+
+### 115 Product: Retire product
+# @expectedStatus 204
+# Database: Read only / no business row change
+PUT {{baseUrl}}/api/products/{{manualProduct.response.body.$.productId}}/status
+Content-Type: application/json
+
+{
+  "status": "INACTIVE"
+}
+
+### 116 Product: Retire variant
+# @expectedStatus 204
+# Database: Read only / no business row change
+PUT {{baseUrl}}/api/products/{{manualProduct.response.body.$.productId}}/variants/MANUAL-{{runId}}/status
+Content-Type: application/json
+
+{
+  "status": "INACTIVE"
+}
+
+### 117 Product: Archive variant
+# @expectedStatus 204
+# Database: Read only / no business row change
+PUT {{baseUrl}}/api/products/{{manualProduct.response.body.$.productId}}/variants/MANUAL-{{runId}}/status
+Content-Type: application/json
+
+{
+  "status": "ARCHIVED"
+}
+
+### 118 Product: Archive product
+# @expectedStatus 204
+# Database: Read only / no business row change
+PUT {{baseUrl}}/api/products/{{manualProduct.response.body.$.productId}}/status
+Content-Type: application/json
+
+{
+  "status": "ARCHIVED"
+}
+
+### 119 Product: Archived product cannot be edited
+# @expectedStatus 409
+# Database: Read only / no business row change
+PUT {{baseUrl}}/api/products/{{manualProduct.response.body.$.productId}}
+Content-Type: application/json
+
+{
+  "categoryId": "{{manualCategory.response.body.$.categoryId}}",
+  "name": "Forbidden edit",
+  "slug": "forbidden-edit"
+}
+
+### 120 Product: Retire category
+# @expectedStatus 204
+# Database: Read only / no business row change
+PUT {{baseUrl}}/api/products/categories/{{manualCategory.response.body.$.categoryId}}/status
+Content-Type: application/json
+
+{
+  "status": "INACTIVE"
+}
+
+### 121 Product: Archive category
+# @expectedStatus 204
+# Database: Read only / no business row change
+PUT {{baseUrl}}/api/products/categories/{{manualCategory.response.body.$.categoryId}}/status
+Content-Type: application/json
+
+{
+  "status": "ARCHIVED"
+}
+
+### 122 Product: Retired SKU is not sellable
+# @expectedStatus 404
+# Database: Read only / no business row change
+GET {{baseUrl}}/api/products/variants/MANUAL-{{runId}}
+
+### 123 Product: Catalog identity lookup (archived SKU still exists)
+# @expectedStatus 200
+GET {{baseUrl}}/api/products/variants/MANUAL-{{runId}}/catalog
+
+### 124 Inventory: Cancel pending reservation before a late reserve
+# @expectedStatus 204
+POST {{baseUrl}}/api/inventory/reservations/cancel
+Content-Type: application/json
+
+{"orderId":"CANCEL-{{runId}}","idempotencyKey":"cancel-before-reserve-{{runId}}"}
+
+### 125 Inventory: Late reservation after cancellation is rejected
+# @expectedStatus 409
+POST {{baseUrl}}/api/inventory/reservations
+Content-Type: application/json
+
+{"orderId":"CANCEL-{{runId}}","idempotencyKey":"cancel-before-reserve-{{runId}}","items":[{"sku":"MANUAL-{{runId}}","quantity":1}]}

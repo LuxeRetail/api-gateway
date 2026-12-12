@@ -159,9 +159,3982 @@
       "key": "user_service_userAdminAuth_accessToken",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "manual_runId",
+      "value": "MANUAL01",
+      "type": "string"
+    },
+    {
+      "key": "manual_eventId",
+      "value": "REPLACE_FROM_ORDER_OUTBOX",
+      "type": "string"
+    },
+    {
+      "key": "manual_manualAdmin_accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "manual_manualCustomer_customerId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "manual_manualCustomerToken_accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "manual_manualAddress_addressId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "manual_manualEmployee_employeeId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "manual_manualPrincipal_principalKey",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "manual_manualCategory_categoryId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "manual_manualChild_categoryId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "manual_manualProduct_productId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "manual_manualCheckout_orderId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "manual_manualReservedStock_version",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "manual_manualBatch_reservationId",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
+    {
+      "name": "00 Manual testing - ordered flow",
+      "description": "Run requests in order on the clean baseline. Change manual_runId for another run. Before request 105, copy OrderCancelled event_id from PostgreSQL into manual_eventId. All cross-reference probes now reject missing records. See ../../MANUAL-TESTING.md.",
+      "item": [
+        {
+          "name": "001 Health: user health",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health/user-service",
+            "header": [],
+            "description": "Expected HTTP 200. Database: No new rows. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "002 Health: product health",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health/product-service",
+            "header": [],
+            "description": "Expected HTTP 200. Database: No new rows. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "003 Health: inventory health",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health/inventory-service",
+            "header": [],
+            "description": "Expected HTTP 200. Database: No new rows. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "004 Health: order health",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health/order-service",
+            "header": [],
+            "description": "Expected HTTP 200. Database: No new rows. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "005 Health: notification health",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health/notification-service",
+            "header": [],
+            "description": "Expected HTTP 200. Database: No new rows. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "006 Health: Gateway health",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/actuator/health",
+            "header": [],
+            "description": "Expected HTTP 200. Database: No business write. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "007 User: Admin token",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users/auth/dev-token",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: No business write. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subject\": \"manual-admin-{{manual_runId}}\",\n  \"roles\": [\n    \"ADMIN\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set(\"manual_manualAdmin_accessToken\", data[\"accessToken\"]);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "008 User: Customer token",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users/auth/dev-token",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: No business write. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subject\": \"manual-self-{{manual_runId}}\",\n  \"roles\": [\n    \"CUSTOMER\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set(\"manual_manualCustomerToken_accessToken\", data[\"accessToken\"]);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "009 User: Current identity",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/me",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: No business write. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "010 User: Create customer",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users/customers",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 201. Database: customers: ACTIVE customer. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Nimal\",\n  \"lastName\": \"Perera\",\n  \"contactEmail\": \"manual.{{manual_runId}}@luxeretail.local\",\n  \"phoneE164\": \"+94771234567\",\n  \"locale\": \"en-US\",\n  \"marketingOptIn\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set(\"manual_manualCustomer_customerId\", data[\"customerId\"]);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "011 User: Duplicate email rejected",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users/customers",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 409. Database: No second customer. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Nimal\",\n  \"lastName\": \"Perera\",\n  \"contactEmail\": \"manual.{{manual_runId}}@luxeretail.local\",\n  \"phoneE164\": \"+94771234567\",\n  \"locale\": \"en-US\",\n  \"marketingOptIn\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "012 User: Invalid email rejected",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users/customers",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 400. Database: No new row. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Nimal\",\n  \"lastName\": \"Perera\",\n  \"contactEmail\": \"invalid\",\n  \"phoneE164\": \"+94771234567\",\n  \"locale\": \"en-US\",\n  \"marketingOptIn\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "013 User: List customers",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/customers",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: No business write. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "014 User: Get customer",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/customers/{{manual_manualCustomer_customerId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: No business write. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "015 User: Update customer",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/users/customers/{{manual_manualCustomer_customerId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: customers.first_name updated. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Nimal Updated\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "016 User: Customer list needs auth",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/customers",
+            "header": [],
+            "description": "Expected HTTP 401. Database: No business write. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "017 User: Customer cannot list roles",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/roles",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualCustomerToken_accessToken}}"
+              }
+            ],
+            "description": "Expected HTTP 403. Database: No business write. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "018 User: Add address",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users/customers/{{manual_manualCustomer_customerId}}/addresses",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 201. Database: customer_addresses; customer default address ID. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"label\": \"Home\",\n  \"recipientName\": \"Nimal Perera\",\n  \"line1\": \"12 Galle Road\",\n  \"city\": \"Colombo\",\n  \"postalCode\": \"00100\",\n  \"countryCode\": \"LK\",\n  \"setAsDefaultShipping\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set(\"manual_manualAddress_addressId\", data[\"addressId\"]);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "019 User: List addresses",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/customers/{{manual_manualCustomer_customerId}}/addresses",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: No business write. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "020 User: Get address",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/customers/{{manual_manualCustomer_customerId}}/addresses/{{manual_manualAddress_addressId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: No business write. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "021 User: Update address",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/users/customers/{{manual_manualCustomer_customerId}}/addresses/{{manual_manualAddress_addressId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: customer_addresses.line1 updated. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"label\": \"Home\",\n  \"recipientName\": \"Nimal Perera\",\n  \"line1\": \"14 Galle Road\",\n  \"city\": \"Colombo\",\n  \"postalCode\": \"00100\",\n  \"countryCode\": \"LK\",\n  \"setAsDefaultShipping\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "022 User: Create employee",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users/employees",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 201. Database: employees: ACTIVE. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"employeeNumber\": \"MANUAL-{{manual_runId}}\",\n  \"firstName\": \"Kamal\",\n  \"lastName\": \"Silva\",\n  \"workEmail\": \"staff.{{manual_runId}}@luxeretail.local\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set(\"manual_manualEmployee_employeeId\", data[\"employeeId\"]);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "023 User: List employees",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/employees",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: No business write. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "024 User: Get employee",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/employees/{{manual_manualEmployee_employeeId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: No business write. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "025 User: Update employee",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/users/employees/{{manual_manualEmployee_employeeId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: employees.job_title updated. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jobTitle\": \"Store Manager\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "026 User: Self onboard customer",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users/me/customer",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualCustomerToken_accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 201. Database: customers, auth_principals, role_assignments and audit. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Nimal\",\n  \"lastName\": \"Perera\",\n  \"contactEmail\": \"self.{{manual_runId}}@luxeretail.local\",\n  \"phoneE164\": \"+94771234567\",\n  \"locale\": \"en-US\",\n  \"marketingOptIn\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "027 User: Read linked self identity",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/me",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualCustomerToken_accessToken}}"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: No business write. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "028 User: Create role",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users/roles",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 201. Database: roles: custom role. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roleCode\": \"MANUAL_{{manual_runId}}\",\n  \"name\": \"Manual tester\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "029 User: List roles",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/roles",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: No business write. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "030 User: Get role",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/roles/MANUAL_{{manual_runId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: No business write. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "031 User: Add permission",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users/roles/MANUAL_{{manual_runId}}/permissions",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 201. Database: role_permissions: new pair. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"permissionCode\": \"catalog:read\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "032 User: Link principal",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users/principals",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 201. Database: auth_principals + audit. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"issuer\": \"https://local.luxeretail.dev\",\n  \"subject\": \"manual-linked-{{manual_runId}}\",\n  \"profileType\": \"CUSTOMER\",\n  \"profileId\": \"{{manual_manualCustomer_customerId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set(\"manual_manualPrincipal_principalKey\", data[\"principalKey\"]);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "033 User: Missing profile rejected",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users/principals",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 404. Database: No orphan principal. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"issuer\": \"https://local.luxeretail.dev\",\n  \"subject\": \"missing-{{manual_runId}}\",\n  \"profileType\": \"CUSTOMER\",\n  \"profileId\": \"missing-customer\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "034 User: Get principal",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/principals?principalKey=https%3A%2F%2Flocal.luxeretail.dev%23manual-linked-{{manual_runId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: No business write. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "035 User: Find principal by profile",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/principals/by-profile/{{manual_manualCustomer_customerId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: No business write. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "036 User: Update principal status",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/users/principals/status",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: auth_principals + audit. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"principalKey\": \"{{manual_manualPrincipal_principalKey}}\",\n  \"status\": \"ACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "037 User: Assign role",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users/principals/roles",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 201. Database: role_assignments + audit. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"principalKey\": \"{{manual_manualPrincipal_principalKey}}\",\n  \"roleCode\": \"MANUAL_{{manual_runId}}\",\n  \"scopeType\": \"GLOBAL\",\n  \"scopeId\": \"*\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "038 User: Unknown role rejected",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users/principals/roles",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 404. Database: No new assignment. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"principalKey\": \"{{manual_manualPrincipal_principalKey}}\",\n  \"roleCode\": \"MISSING_ROLE\",\n  \"scopeType\": \"GLOBAL\",\n  \"scopeId\": \"*\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "039 User: List assignments",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/principals/roles?principalKey=https%3A%2F%2Flocal.luxeretail.dev%23manual-linked-{{manual_runId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: No business write. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "040 User: Read authorization audit",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/principals/audit?principalKey=https%3A%2F%2Flocal.luxeretail.dev%23manual-linked-{{manual_runId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: No business write. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "041 Product: Create root category",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/products/categories",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 201. Database: categories: DRAFT, creator employee ID. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Electronics\",\n  \"slug\": \"manual-electronics-{{manual_runId}}\",\n  \"employeeId\": \"{{manual_manualEmployee_employeeId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set(\"manual_manualCategory_categoryId\", data[\"categoryId\"]);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "042 Product: Create child category",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/products/categories",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 201. Database: categories: child parent reference. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Headphones\",\n  \"slug\": \"headphones-{{manual_runId}}\",\n  \"employeeId\": \"{{manual_manualEmployee_employeeId}}\",\n  \"parentCategoryId\": \"{{manual_manualCategory_categoryId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set(\"manual_manualChild_categoryId\", data[\"categoryId\"]);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "043 Product: Unknown parent rejected",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/products/categories",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 404. Database: No new category. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Electronics\",\n  \"slug\": \"manual-electronics-{{manual_runId}}\",\n  \"employeeId\": \"{{manual_manualEmployee_employeeId}}\",\n  \"parentCategoryId\": \"missing-category\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "044 Product: Get category",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/categories/{{manual_manualCategory_categoryId}}",
+            "header": [],
+            "description": "Expected HTTP 200. Database: No business write. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "045 Product: Update category",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/categories/{{manual_manualCategory_categoryId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 204. Database: categories name/slug updated. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Manual Electronics\",\n  \"slug\": \"manual-electronics-{{manual_runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "046 Product: Move child to root",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/categories/{{manual_manualChild_categoryId}}/parent",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 204. Database: child parent removed. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"parentCategoryId\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "047 Product: Category breadcrumb",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/categories/{{manual_manualCategory_categoryId}}/breadcrumb",
+            "header": [],
+            "description": "Expected HTTP 200. Database: No business write. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "048 Product: Browse root categories",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/categories?parentCategoryId=root&limit=25",
+            "header": [],
+            "description": "Expected HTTP 200. Database: No business write. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "049 Product: Activate category",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/categories/{{manual_manualCategory_categoryId}}/status",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 204. Database: category ACTIVE. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "050 Product: Unknown category rejected",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/products",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 404. Database: No new product. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryId\": \"missing-category\",\n  \"name\": \"Wireless Headphones\",\n  \"slug\": \"headphones-{{manual_runId}}\",\n  \"brand\": \"LuxeRetail\",\n  \"employeeId\": \"{{manual_manualEmployee_employeeId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "051 Product: Create draft product",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/products",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 201. Database: products: DRAFT; creator employee ID. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryId\": \"{{manual_manualCategory_categoryId}}\",\n  \"name\": \"Wireless Headphones\",\n  \"slug\": \"headphones-{{manual_runId}}\",\n  \"brand\": \"LuxeRetail\",\n  \"employeeId\": \"{{manual_manualEmployee_employeeId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set(\"manual_manualProduct_productId\", data[\"productId\"]);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "052 Product: Get product",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/{{manual_manualProduct_productId}}",
+            "header": [],
+            "description": "Expected HTTP 200. Database: No business write. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "053 Product: Update product",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/{{manual_manualProduct_productId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 204. Database: products: new name/slug. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryId\": \"{{manual_manualCategory_categoryId}}\",\n  \"name\": \"Wireless Headphones Pro\",\n  \"slug\": \"headphones-pro-{{manual_runId}}\",\n  \"brand\": \"LuxeRetail\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "054 Product: Activation without active variant rejected",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/{{manual_manualProduct_productId}}/status",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 409. Database: product stays DRAFT. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "055 Product: Invalid price rejected",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/products/{{manual_manualProduct_productId}}/variants",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 400. Database: No variant row. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"MANUAL-{{manual_runId}}\",\n  \"variantName\": \"Black\",\n  \"optionValues\": {\n    \"color\": \"Black\"\n  },\n  \"unitPriceMinor\": -1,\n  \"currency\": \"USD\",\n  \"weightGrams\": 250\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "056 Product: Add variant",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/products/{{manual_manualProduct_productId}}/variants",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 201. Database: product_variants + products.variant_skus. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"MANUAL-{{manual_runId}}\",\n  \"variantName\": \"Black\",\n  \"optionValues\": {\n    \"color\": \"Black\"\n  },\n  \"unitPriceMinor\": 4999,\n  \"currency\": \"USD\",\n  \"weightGrams\": 250\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "057 Product: Duplicate SKU rejected",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/products/{{manual_manualProduct_productId}}/variants",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 409. Database: No duplicate variant. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"MANUAL-{{manual_runId}}\",\n  \"variantName\": \"Black\",\n  \"optionValues\": {\n    \"color\": \"Black\"\n  },\n  \"unitPriceMinor\": 4999,\n  \"currency\": \"USD\",\n  \"weightGrams\": 250\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "058 Product: Edit variant",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/{{manual_manualProduct_productId}}/variants/MANUAL-{{manual_runId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 204. Database: variant attributes updated. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"variantName\": \"Matte Black\",\n  \"optionValues\": {\n    \"color\": \"Matte Black\"\n  },\n  \"weightGrams\": 240\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "059 Product: Set variant price",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/{{manual_manualProduct_productId}}/variants/MANUAL-{{manual_runId}}/price",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 204. Database: variant price 5999. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unitPriceMinor\": 5999,\n  \"currency\": \"USD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "060 Product: Activate variant",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/{{manual_manualProduct_productId}}/variants/MANUAL-{{manual_runId}}/status",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 204. Database: variant ACTIVE. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "061 Product: Activate product",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/{{manual_manualProduct_productId}}/status",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 204. Database: product ACTIVE. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "062 Product: Browse storefront",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products?limit=25",
+            "header": [],
+            "description": "Expected HTTP 200. Database: No business write. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "063 Product: Sellable SKU lookup",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/variants/MANUAL-{{manual_runId}}",
+            "header": [],
+            "description": "Expected HTTP 200. Database: USD 5999, Wireless Headphones Pro. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "064 Product: Invalid pagination rejected",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products?limit=101",
+            "header": [],
+            "description": "Expected HTTP 400. Database: No business write. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "065 Inventory: Missing warehouse rejected",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/inventory/stock/MANUAL-{{manual_runId}}/MISSING-LOCATION",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 404. Database: No stock row. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"onHandQty\": 5,\n  \"expectedVersion\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "066 Inventory: Invalid time zone rejected",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/inventory/locations/CMB-01",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 400. Database: No business write. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Colombo\",\n  \"countryCode\": \"LK\",\n  \"timezone\": \"Bad/Zone\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "067 Inventory: Create warehouse",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/inventory/locations/CMB-01",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: inventory_locations: CMB-01. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Colombo Warehouse\",\n  \"countryCode\": \"LK\",\n  \"timezone\": \"Asia/Colombo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "068 Inventory: Create stock",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/inventory/stock/MANUAL-{{manual_runId}}/CMB-01",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: stock: onHand=5 reserved=0 available=5 version=1. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"onHandQty\": 5,\n  \"expectedVersion\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "069 Inventory: Read initial stock",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/inventory/stock/MANUAL-{{manual_runId}}/CMB-01",
+            "header": [],
+            "description": "Expected HTTP 200. Database: No business write. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "070 Inventory: Stale version rejected",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/inventory/stock/MANUAL-{{manual_runId}}/CMB-01",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 409. Database: Stock unchanged. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"onHandQty\": 99,\n  \"expectedVersion\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "071 Inventory: Negative stock rejected",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/inventory/stock/MANUAL-{{manual_runId}}/CMB-01",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 400. Database: Stock unchanged. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"onHandQty\": -1,\n  \"expectedVersion\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "072 User: Suspend customer",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/users/customers/{{manual_manualCustomer_customerId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: customers.status INACTIVE. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"INACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "073 Checkout: Inactive customer rejected",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/orders",
+            "header": [
+              {
+                "key": "X-Customer-Id",
+                "value": "{{manual_manualCustomer_customerId}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "inactive-customer-{{manual_runId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 409. Database: No order or reservation. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currency\": \"USD\",\n  \"items\": [\n    {\n      \"sku\": \"MANUAL-{{manual_runId}}\",\n      \"productName\": \"FORGED NAME\",\n      \"unitPriceMinor\": 1,\n      \"quantity\": 2\n    }\n  ],\n  \"shippingAddress\": {\n    \"recipientName\": \"Nimal Perera\",\n    \"line1\": \"14 Galle Road\",\n    \"city\": \"Colombo\",\n    \"postalCode\": \"00100\",\n    \"countryCode\": \"LK\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "074 User: Reactivate customer",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/users/customers/{{manual_manualCustomer_customerId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: customers.status ACTIVE. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "075 Checkout: Missing customer rejected",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/orders",
+            "header": [
+              {
+                "key": "X-Customer-Id",
+                "value": "missing-customer"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "missing-customer-{{manual_runId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 404. Database: No order or reservation. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currency\": \"USD\",\n  \"items\": [\n    {\n      \"sku\": \"MANUAL-{{manual_runId}}\",\n      \"productName\": \"FORGED NAME\",\n      \"unitPriceMinor\": 1,\n      \"quantity\": 2\n    }\n  ],\n  \"shippingAddress\": {\n    \"recipientName\": \"Nimal Perera\",\n    \"line1\": \"14 Galle Road\",\n    \"city\": \"Colombo\",\n    \"postalCode\": \"00100\",\n    \"countryCode\": \"LK\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "076 Product: Make product inactive",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/{{manual_manualProduct_productId}}/status",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 204. Database: No business write. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"INACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "077 Checkout: Inactive product rejected",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/orders",
+            "header": [
+              {
+                "key": "X-Customer-Id",
+                "value": "{{manual_manualCustomer_customerId}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "inactive-product-{{manual_runId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 409. Database: No order or reservation. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currency\": \"USD\",\n  \"items\": [\n    {\n      \"sku\": \"MANUAL-{{manual_runId}}\",\n      \"productName\": \"FORGED NAME\",\n      \"unitPriceMinor\": 1,\n      \"quantity\": 2\n    }\n  ],\n  \"shippingAddress\": {\n    \"recipientName\": \"Nimal Perera\",\n    \"line1\": \"14 Galle Road\",\n    \"city\": \"Colombo\",\n    \"postalCode\": \"00100\",\n    \"countryCode\": \"LK\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "078 Product: Reactivate product",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/{{manual_manualProduct_productId}}/status",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 204. Database: No business write. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "079 Checkout: Unknown SKU rejected",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/orders",
+            "header": [
+              {
+                "key": "X-Customer-Id",
+                "value": "{{manual_manualCustomer_customerId}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "missing-sku-{{manual_runId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 409. Database: No order or reservation. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currency\": \"USD\",\n  \"items\": [\n    {\n      \"sku\": \"MISSING-{{manual_runId}}\",\n      \"quantity\": 2\n    }\n  ],\n  \"shippingAddress\": {\n    \"recipientName\": \"Nimal Perera\",\n    \"line1\": \"14 Galle Road\",\n    \"city\": \"Colombo\",\n    \"postalCode\": \"00100\",\n    \"countryCode\": \"LK\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "080 Checkout: Currency mismatch rejected",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/orders",
+            "header": [
+              {
+                "key": "X-Customer-Id",
+                "value": "{{manual_manualCustomer_customerId}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "wrong-currency-{{manual_runId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 400. Database: No order or reservation. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currency\": \"LKR\",\n  \"items\": [\n    {\n      \"sku\": \"MANUAL-{{manual_runId}}\",\n      \"productName\": \"FORGED NAME\",\n      \"unitPriceMinor\": 1,\n      \"quantity\": 2\n    }\n  ],\n  \"shippingAddress\": {\n    \"recipientName\": \"Nimal Perera\",\n    \"line1\": \"14 Galle Road\",\n    \"city\": \"Colombo\",\n    \"postalCode\": \"00100\",\n    \"countryCode\": \"LK\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "081 Checkout: Insufficient stock rejected",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/orders",
+            "header": [
+              {
+                "key": "X-Customer-Id",
+                "value": "{{manual_manualCustomer_customerId}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "sold-out-{{manual_runId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 409. Database: FAILED order and outbox; stock unchanged. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currency\": \"USD\",\n  \"items\": [\n    {\n      \"sku\": \"MANUAL-{{manual_runId}}\",\n      \"quantity\": 99\n    }\n  ],\n  \"shippingAddress\": {\n    \"recipientName\": \"Nimal Perera\",\n    \"line1\": \"14 Galle Road\",\n    \"city\": \"Colombo\",\n    \"postalCode\": \"00100\",\n    \"countryCode\": \"LK\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "082 Checkout: Create checkout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/orders",
+            "header": [
+              {
+                "key": "X-Customer-Id",
+                "value": "{{manual_manualCustomer_customerId}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "checkout-{{manual_runId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 201. Database: RESERVED order + items + 2 addresses + history + outbox; stock available=3. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currency\": \"USD\",\n  \"items\": [\n    {\n      \"sku\": \"MANUAL-{{manual_runId}}\",\n      \"productName\": \"FORGED NAME\",\n      \"unitPriceMinor\": 1,\n      \"quantity\": 2\n    }\n  ],\n  \"shippingAddress\": {\n    \"recipientName\": \"Nimal Perera\",\n    \"line1\": \"14 Galle Road\",\n    \"city\": \"Colombo\",\n    \"postalCode\": \"00100\",\n    \"countryCode\": \"LK\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set(\"manual_manualCheckout_orderId\", data[\"orderId\"]);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "083 Checkout: Get persisted order",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/orders/{{manual_manualCheckout_orderId}}",
+            "header": [
+              {
+                "key": "X-Customer-Id",
+                "value": "{{manual_manualCustomer_customerId}}"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: totalMinor=11998; authoritative Product name/price. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "084 Checkout: List customer orders",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/orders?customerId={{manual_manualCustomer_customerId}}",
+            "header": [
+              {
+                "key": "X-Customer-Id",
+                "value": "{{manual_manualCustomer_customerId}}"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: No business write. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "085 Checkout: Replay checkout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/orders",
+            "header": [
+              {
+                "key": "X-Customer-Id",
+                "value": "{{manual_manualCustomer_customerId}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "checkout-{{manual_runId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: Same ID/11998; no extra stock hold. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currency\": \"USD\",\n  \"items\": [\n    {\n      \"sku\": \"MANUAL-{{manual_runId}}\",\n      \"productName\": \"FORGED NAME\",\n      \"unitPriceMinor\": 1,\n      \"quantity\": 2\n    }\n  ],\n  \"shippingAddress\": {\n    \"recipientName\": \"Nimal Perera\",\n    \"line1\": \"14 Galle Road\",\n    \"city\": \"Colombo\",\n    \"postalCode\": \"00100\",\n    \"countryCode\": \"LK\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "086 Checkout: Retry completed reservation",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/orders/{{manual_manualCheckout_orderId}}/reserve",
+            "header": [
+              {
+                "key": "X-Customer-Id",
+                "value": "{{manual_manualCustomer_customerId}}"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: Already RESERVED; no duplicate hold. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "087 Inventory: Read reserved stock",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/inventory/stock/MANUAL-{{manual_runId}}/CMB-01",
+            "header": [],
+            "description": "Expected HTTP 200. Database: onHand=5 reserved=2 available=3. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set(\"manual_manualReservedStock_version\", data[\"version\"]);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "088 Inventory: Cannot remove held stock",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/inventory/stock/MANUAL-{{manual_runId}}/CMB-01",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 409. Database: Stock unchanged. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"onHandQty\": 1,\n  \"expectedVersion\": {{manual_manualReservedStock_version}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "089 Product: Price changes affect future orders only",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/{{manual_manualProduct_productId}}/variants/MANUAL-{{manual_runId}}/price",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 204. Database: No business write. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unitPriceMinor\": 6500,\n  \"currency\": \"USD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "090 Checkout: Replay keeps original price",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/orders",
+            "header": [
+              {
+                "key": "X-Customer-Id",
+                "value": "{{manual_manualCustomer_customerId}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "checkout-{{manual_runId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: 11998 remains; does not become 13000. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currency\": \"USD\",\n  \"items\": [\n    {\n      \"sku\": \"MANUAL-{{manual_runId}}\",\n      \"productName\": \"FORGED NAME\",\n      \"unitPriceMinor\": 1,\n      \"quantity\": 2\n    }\n  ],\n  \"shippingAddress\": {\n    \"recipientName\": \"Nimal Perera\",\n    \"line1\": \"14 Galle Road\",\n    \"city\": \"Colombo\",\n    \"postalCode\": \"00100\",\n    \"countryCode\": \"LK\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "091 Checkout: Cancel checkout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/orders/{{manual_manualCheckout_orderId}}/cancel?reason=manual-test",
+            "header": [
+              {
+                "key": "X-Customer-Id",
+                "value": "{{manual_manualCustomer_customerId}}"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: CANCELLED order + outbox/history; stock available=5. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "092 Checkout: Cancel replay",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/orders/{{manual_manualCheckout_orderId}}/cancel?reason=manual-test",
+            "header": [
+              {
+                "key": "X-Customer-Id",
+                "value": "{{manual_manualCustomer_customerId}}"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: No double release. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "093 Inventory: Read released stock",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/inventory/stock/MANUAL-{{manual_runId}}/CMB-01",
+            "header": [],
+            "description": "Expected HTTP 200. Database: onHand=5 reserved=0 available=5. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "094 Inventory: Single reserve",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/inventory/reserve",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: stock reserved=2; reservation RESERVED. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"HOLD-{{manual_runId}}\",\n  \"sku\": \"MANUAL-{{manual_runId}}\",\n  \"locationId\": \"CMB-01\",\n  \"quantity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "095 Inventory: Single reserve replay",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/inventory/reserve",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: No double hold. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"HOLD-{{manual_runId}}\",\n  \"sku\": \"MANUAL-{{manual_runId}}\",\n  \"locationId\": \"CMB-01\",\n  \"quantity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "096 Inventory: Single release",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/inventory/release",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: stock reserved=0; reservation RELEASED. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"HOLD-{{manual_runId}}\",\n  \"sku\": \"MANUAL-{{manual_runId}}\",\n  \"locationId\": \"CMB-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "097 Inventory: Single sale reserve",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/inventory/reserve",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: No business write. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"SALE-{{manual_runId}}\",\n  \"sku\": \"MANUAL-{{manual_runId}}\",\n  \"locationId\": \"CMB-01\",\n  \"quantity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "098 Inventory: Confirm sale",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/inventory/confirm",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: onHand=3 reserved=0 available=3; reservation CONFIRMED. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"SALE-{{manual_runId}}\",\n  \"sku\": \"MANUAL-{{manual_runId}}\",\n  \"locationId\": \"CMB-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "099 Inventory: Atomic cart failure",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/inventory/reservations",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 409. Database: No partial hold. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"BATCH-{{manual_runId}}\",\n  \"idempotencyKey\": \"bad-batch-{{manual_runId}}\",\n  \"items\": [\n    {\n      \"sku\": \"MANUAL-{{manual_runId}}\",\n      \"quantity\": 2\n    },\n    {\n      \"sku\": \"MISSING-{{manual_runId}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "100 Inventory: Atomic reserve",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/inventory/reservations",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 201. Database: onHand=3 reserved=2 available=1; BATCH reservation. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"BATCH-{{manual_runId}}\",\n  \"idempotencyKey\": \"batch-{{manual_runId}}\",\n  \"items\": [\n    {\n      \"sku\": \"MANUAL-{{manual_runId}}\",\n      \"quantity\": 2\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set(\"manual_manualBatch_reservationId\", data[\"reservationId\"]);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "101 Inventory: Atomic reserve replay",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/inventory/reservations",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: Same reservation ID. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"BATCH-{{manual_runId}}\",\n  \"idempotencyKey\": \"batch-{{manual_runId}}\",\n  \"items\": [\n    {\n      \"sku\": \"MANUAL-{{manual_runId}}\",\n      \"quantity\": 2\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "102 Inventory: Conflicting idempotency key rejected",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/inventory/reservations",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 409. Database: No extra hold. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"DIFFERENT-{{manual_runId}}\",\n  \"idempotencyKey\": \"batch-{{manual_runId}}\",\n  \"items\": [\n    {\n      \"sku\": \"MANUAL-{{manual_runId}}\",\n      \"quantity\": 2\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "103 Inventory: Atomic release",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/inventory/reservations/{{manual_manualBatch_reservationId}}/release",
+            "header": [],
+            "description": "Expected HTTP 204. Database: onHand=3 reserved=0 available=3. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "104 Inventory: Final stock",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/inventory/stock/MANUAL-{{manual_runId}}/CMB-01",
+            "header": [],
+            "description": "Expected HTTP 200. Database: onHand=3 reserved=0 available=3. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "105 Notification: Read event delivery (copy eventId from SQL)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/notifications/events/{{manual_eventId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              }
+            ],
+            "description": "Expected HTTP 200. Database: SENT means simulated local email; allow up to 45 seconds. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "106 Notification: Unauthenticated delivery lookup rejected",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/notifications/events/{{manual_eventId}}",
+            "header": [],
+            "description": "Expected HTTP 401. Database: No business write. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "107 Notification: Customer delivery lookup rejected",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/notifications/events/{{manual_eventId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualCustomerToken_accessToken}}"
+              }
+            ],
+            "description": "Expected HTTP 403. Database: No business write. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "108 Product: Unknown creator employee is rejected",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/products/categories",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 404. No database write; reference must exist in its owning service.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Electronics\",\n  \"slug\": \"gap-category-{{manual_runId}}\",\n  \"employeeId\": \"MISSING_EMPLOYEE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "109 Inventory: Unknown catalog SKU is rejected",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/inventory/stock/ORPHAN-{{manual_runId}}/CMB-01",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 404. No database write; reference must exist in its owning service.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"onHandQty\": 1,\n  \"expectedVersion\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "110 User: Delete address",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/users/customers/{{manual_manualCustomer_customerId}}/addresses/{{manual_manualAddress_addressId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              }
+            ],
+            "description": "Expected HTTP 204. Database: Address removed and customer default cleared. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "111 User: Deleted address is missing",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/customers/{{manual_manualCustomer_customerId}}/addresses/{{manual_manualAddress_addressId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              }
+            ],
+            "description": "Expected HTTP 404. Database: No business write. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "112 User: Revoke custom role",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/users/principals/roles?principalKey=https%3A%2F%2Flocal.luxeretail.dev%23manual-linked-{{manual_runId}}&scopeRoleKey=GLOBAL%23%2A%23MANUAL_{{manual_runId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              }
+            ],
+            "description": "Expected HTTP 204. Database: Assignment removed; audit appended. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "113 User: Remove custom permission",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/users/roles/MANUAL_{{manual_runId}}/permissions/catalog:read",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{manual_manualAdmin_accessToken}}"
+              }
+            ],
+            "description": "Expected HTTP 204. Database: Permission pair removed. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "114 Product: Cannot deactivate last active variant",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/{{manual_manualProduct_productId}}/variants/MANUAL-{{manual_runId}}/status",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 409. Database: Active product retains active variant. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"INACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "115 Product: Retire product",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/{{manual_manualProduct_productId}}/status",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 204. Database: No business write. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"INACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "116 Product: Retire variant",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/{{manual_manualProduct_productId}}/variants/MANUAL-{{manual_runId}}/status",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 204. Database: No business write. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"INACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "117 Product: Archive variant",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/{{manual_manualProduct_productId}}/variants/MANUAL-{{manual_runId}}/status",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 204. Database: No business write. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ARCHIVED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "118 Product: Archive product",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/{{manual_manualProduct_productId}}/status",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 204. Database: No business write. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ARCHIVED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "119 Product: Archived product cannot be edited",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/{{manual_manualProduct_productId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 409. Database: No business write. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryId\": \"{{manual_manualCategory_categoryId}}\",\n  \"name\": \"Forbidden edit\",\n  \"slug\": \"forbidden-edit\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "120 Product: Retire category",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/categories/{{manual_manualCategory_categoryId}}/status",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 204. Database: No business write. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"INACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "121 Product: Archive category",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/categories/{{manual_manualCategory_categoryId}}/status",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Expected HTTP 204. Database: No business write. Source: http/manual-testing.http.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ARCHIVED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "122 Product: Retired SKU is not sellable",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/variants/MANUAL-{{manual_runId}}",
+            "header": [],
+            "description": "Expected HTTP 404. Database: No business write. Source: http/manual-testing.http."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "123 Product: Catalog identity lookup (archived SKU still exists)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/variants/MANUAL-{{manual_runId}}/catalog",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "124 Inventory: Cancel pending reservation before a late reserve",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/inventory/reservations/cancel",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"CANCEL-{{manual_runId}}\",\n  \"idempotencyKey\": \"cancel-before-reserve-{{manual_runId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "125 Inventory: Late reservation after cancellation is rejected",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/inventory/reservations",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"CANCEL-{{manual_runId}}\",\n  \"idempotencyKey\": \"cancel-before-reserve-{{manual_runId}}\",\n  \"items\": [\n    {\n      \"sku\": \"MANUAL-{{manual_runId}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
     {
       "name": "user-service",
       "item": [
