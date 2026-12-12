@@ -1,0 +1,2215 @@
+{
+  "info": {
+    "name": "LuxeRetail - Full Gateway Collection",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "All gateway requests. Set placeholder IDs and run named prerequisites before dependent requests. Folders include destructive lifecycle and intentional error examples; do not run the entire collection blindly."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "checkoutBaseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "integration_localAuth_accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "inventory_service_batchIdempotencyKey",
+      "value": "REPLACE_UNIQUE_KEY",
+      "type": "string"
+    },
+    {
+      "key": "inventory_service_batchOrderId",
+      "value": "REPLACE_UNIQUE_ORDER_ID",
+      "type": "string"
+    },
+    {
+      "key": "inventory_service_currency",
+      "value": "USD",
+      "type": "string"
+    },
+    {
+      "key": "inventory_service_customerId",
+      "value": "REPLACE_CUSTOMER_ID",
+      "type": "string"
+    },
+    {
+      "key": "inventory_service_holdOrder",
+      "value": "ORDER-001",
+      "type": "string"
+    },
+    {
+      "key": "inventory_service_inventoryCheckout_orderId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "inventory_service_locationId",
+      "value": "CMB-01",
+      "type": "string"
+    },
+    {
+      "key": "inventory_service_reserveBatch_reservationId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "inventory_service_saleOrder",
+      "value": "ORDER-002",
+      "type": "string"
+    },
+    {
+      "key": "inventory_service_sku",
+      "value": "PHONE-001",
+      "type": "string"
+    },
+    {
+      "key": "notification_service_eventId",
+      "value": "REPLACE_EVENT_ID",
+      "type": "string"
+    },
+    {
+      "key": "notification_service_notificationAdminAuth_accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "notification_service_notificationCustomerAuth_accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "order_service_checkout_orderId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "order_service_customerId",
+      "value": "REPLACE_CUSTOMER_ID",
+      "type": "string"
+    },
+    {
+      "key": "order_service_sku",
+      "value": "REPLACE_SKU",
+      "type": "string"
+    },
+    {
+      "key": "product_service_addVariant_sku",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "product_service_createProduct_productId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "product_service_createRootCategory_categoryId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "product_service_employeeId",
+      "value": "EMP-001",
+      "type": "string"
+    },
+    {
+      "key": "user_service_createAddress_addressId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "user_service_createCustomer_customerId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "user_service_createEmployee_employeeId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "user_service_permissionCode",
+      "value": "catalog:read",
+      "type": "string"
+    },
+    {
+      "key": "user_service_principalKey",
+      "value": "REPLACE_URL_ENCODED_PRINCIPAL_KEY",
+      "type": "string"
+    },
+    {
+      "key": "user_service_roleCode",
+      "value": "API_DEMO",
+      "type": "string"
+    },
+    {
+      "key": "user_service_scopeRoleKey",
+      "value": "REPLACE_URL_ENCODED_SCOPE_ROLE_KEY",
+      "type": "string"
+    },
+    {
+      "key": "user_service_userAdminAuth_accessToken",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "user-service",
+      "item": [
+        {
+          "name": "Local admin token",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users/auth/dev-token",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/user-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subject\": \"api-client-admin\",\n  \"roles\": [\n    \"ADMIN\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set(\"user_service_userAdminAuth_accessToken\", data[\"accessToken\"]);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Current identity",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/me",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_service_userAdminAuth_accessToken}}"
+              }
+            ],
+            "description": "Source: http/user-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Create customer",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users/customers",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_service_userAdminAuth_accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/user-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"API\",\n  \"lastName\": \"Customer\",\n  \"contactEmail\": \"client-{{$guid}}@luxeretail.local\",\n  \"locale\": \"en-US\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set(\"user_service_createCustomer_customerId\", data[\"customerId\"]);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List customers",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/customers",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_service_userAdminAuth_accessToken}}"
+              }
+            ],
+            "description": "Source: http/user-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Get customer",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/customers/{{user_service_createCustomer_customerId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_service_userAdminAuth_accessToken}}"
+              }
+            ],
+            "description": "Source: http/user-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Update customer",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/users/customers/{{user_service_createCustomer_customerId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_service_userAdminAuth_accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/user-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Updated\",\n  \"marketingOptIn\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Add customer address",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users/customers/{{user_service_createCustomer_customerId}}/addresses",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_service_userAdminAuth_accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/user-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recipientName\": \"API Customer\",\n  \"line1\": \"12 Galle Road\",\n  \"city\": \"Colombo\",\n  \"postalCode\": \"00100\",\n  \"countryCode\": \"LK\",\n  \"setAsDefaultShipping\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set(\"user_service_createAddress_addressId\", data[\"addressId\"]);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List customer addresses",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/customers/{{user_service_createCustomer_customerId}}/addresses",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_service_userAdminAuth_accessToken}}"
+              }
+            ],
+            "description": "Source: http/user-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Get customer address",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/customers/{{user_service_createCustomer_customerId}}/addresses/{{user_service_createAddress_addressId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_service_userAdminAuth_accessToken}}"
+              }
+            ],
+            "description": "Source: http/user-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Update customer address",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/users/customers/{{user_service_createCustomer_customerId}}/addresses/{{user_service_createAddress_addressId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_service_userAdminAuth_accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/user-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recipientName\": \"API Customer\",\n  \"line1\": \"12 Galle Road\",\n  \"city\": \"Colombo\",\n  \"postalCode\": \"00100\",\n  \"countryCode\": \"LK\",\n  \"setAsDefaultShipping\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete customer address",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/users/customers/{{user_service_createCustomer_customerId}}/addresses/{{user_service_createAddress_addressId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_service_userAdminAuth_accessToken}}"
+              }
+            ],
+            "description": "Source: http/user-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Create employee",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users/employees",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_service_userAdminAuth_accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/user-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"employeeNumber\": \"API-{{$guid}}\",\n  \"firstName\": \"API\",\n  \"lastName\": \"Employee\",\n  \"workEmail\": \"employee-{{$guid}}@luxeretail.local\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set(\"user_service_createEmployee_employeeId\", data[\"employeeId\"]);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List employees",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/employees",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_service_userAdminAuth_accessToken}}"
+              }
+            ],
+            "description": "Source: http/user-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Get employee",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/employees/{{user_service_createEmployee_employeeId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_service_userAdminAuth_accessToken}}"
+              }
+            ],
+            "description": "Source: http/user-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Update employee",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/users/employees/{{user_service_createEmployee_employeeId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_service_userAdminAuth_accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/user-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jobTitle\": \"API tester\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Onboard current identity as customer (use an unlinked identity)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users/me/customer",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_service_userAdminAuth_accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/user-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"API\",\n  \"lastName\": \"Customer\",\n  \"contactEmail\": \"client-{{$guid}}@luxeretail.local\",\n  \"locale\": \"en-US\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create role",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users/roles",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_service_userAdminAuth_accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/user-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roleCode\": \"{{user_service_roleCode}}\",\n  \"name\": \"API demo role\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List roles",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/roles",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_service_userAdminAuth_accessToken}}"
+              }
+            ],
+            "description": "Source: http/user-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Get role",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/roles/{{user_service_roleCode}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_service_userAdminAuth_accessToken}}"
+              }
+            ],
+            "description": "Source: http/user-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Add role permission",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users/roles/{{user_service_roleCode}}/permissions",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_service_userAdminAuth_accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/user-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"permissionCode\": \"{{user_service_permissionCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Remove role permission",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/users/roles/{{user_service_roleCode}}/permissions/{{user_service_permissionCode}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_service_userAdminAuth_accessToken}}"
+              }
+            ],
+            "description": "Source: http/user-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Link principal to customer",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users/principals",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_service_userAdminAuth_accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/user-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"issuer\": \"https://local.luxeretail.dev\",\n  \"subject\": \"api-client-linked\",\n  \"profileType\": \"CUSTOMER\",\n  \"profileId\": \"{{user_service_createCustomer_customerId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get principal (set encoded principalKey)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/principals?principalKey={{user_service_principalKey}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_service_userAdminAuth_accessToken}}"
+              }
+            ],
+            "description": "Source: http/user-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Find principals by profile",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/principals/by-profile/{{user_service_createCustomer_customerId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_service_userAdminAuth_accessToken}}"
+              }
+            ],
+            "description": "Source: http/user-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Update principal status",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/users/principals/status",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_service_userAdminAuth_accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/user-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"principalKey\": \"https://local.luxeretail.dev#api-client-linked\",\n  \"status\": \"ACTIVE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Assign principal role",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users/principals/roles",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_service_userAdminAuth_accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/user-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"principalKey\": \"https://local.luxeretail.dev#api-client-linked\",\n  \"roleCode\": \"{{user_service_roleCode}}\",\n  \"scopeType\": \"GLOBAL\",\n  \"scopeId\": \"*\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List principal roles",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/principals/roles?principalKey={{user_service_principalKey}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_service_userAdminAuth_accessToken}}"
+              }
+            ],
+            "description": "Source: http/user-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Revoke principal role (set encoded scopeRoleKey)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/users/principals/roles?principalKey={{user_service_principalKey}}&scopeRoleKey={{user_service_scopeRoleKey}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_service_userAdminAuth_accessToken}}"
+              }
+            ],
+            "description": "Source: http/user-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Principal audit events",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/principals/audit?principalKey={{user_service_principalKey}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{user_service_userAdminAuth_accessToken}}"
+              }
+            ],
+            "description": "Source: http/user-service.http. Run named prerequisites first."
+          }
+        }
+      ]
+    },
+    {
+      "name": "product-service",
+      "item": [
+        {
+          "name": "Product service health through gateway",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health/product-service",
+            "header": [],
+            "description": "Source: http/product-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Create root category",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/products/categories",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/product-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"employeeId\": \"{{product_service_employeeId}}\",\n  \"name\": \"Electronics\",\n  \"slug\": \"electronics\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set(\"product_service_createRootCategory_categoryId\", data[\"categoryId\"]);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create child category (send Create root category first)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/products/categories",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/product-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"employeeId\": \"{{product_service_employeeId}}\",\n  \"name\": \"Headphones\",\n  \"slug\": \"headphones\",\n  \"parentCategoryId\": \"{{product_service_createRootCategory_categoryId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Missing employee ID (expected 400)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/products/categories",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/product-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Invalid creator\",\n  \"slug\": \"invalid-creator\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get created category (send Create root category first)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/categories/{{product_service_createRootCategory_categoryId}}",
+            "header": [],
+            "description": "Source: http/product-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Get unknown category (expected 404)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/categories/missing-category",
+            "header": [],
+            "description": "Source: http/product-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Edit category",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/categories/{{product_service_createRootCategory_categoryId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/product-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Consumer Electronics\",\"slug\":\"consumer-electronics\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Move category to the top level (or supply a parent ID)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/categories/{{product_service_createRootCategory_categoryId}}/parent",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/product-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"parentCategoryId\":null}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Set category status to ACTIVE",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/categories/{{product_service_createRootCategory_categoryId}}/status",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/product-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"ACTIVE\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Browse root categories (follow nextCursor until null, including empty pages)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/categories?parentCategoryId=root&limit=25",
+            "header": [],
+            "description": "Source: http/product-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Browse active categories",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/categories?status=ACTIVE&limit=25",
+            "header": [],
+            "description": "Source: http/product-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Category breadcrumb",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/categories/{{product_service_createRootCategory_categoryId}}/breadcrumb",
+            "header": [],
+            "description": "Source: http/product-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Create draft product (send Create root category first)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/products",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/product-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"categoryId\":\"{{product_service_createRootCategory_categoryId}}\",\"name\":\"Wireless Headphones\",\"slug\":\"wireless-headphones\",\"description\":\"Over-ear headphones\",\"brand\":\"LuxeRetail\",\"employeeId\":\"{{product_service_employeeId}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set(\"product_service_createProduct_productId\", data[\"productId\"]);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get product including its variants and creator",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/{{product_service_createProduct_productId}}",
+            "header": [],
+            "description": "Source: http/product-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Edit product or change its category",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/{{product_service_createProduct_productId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/product-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"categoryId\":\"{{product_service_createRootCategory_categoryId}}\",\"name\":\"Wireless Headphones Pro\",\"slug\":\"wireless-headphones-pro\",\"description\":\"Updated description\",\"brand\":\"LuxeRetail\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Add draft variant (generates a unique SKU for this run)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/products/{{product_service_createProduct_productId}}/variants",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/product-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"sku\":\"DEMO-{{$guid}}\",\"variantName\":\"Black\",\"optionValues\":{\"color\":\"Black\"},\"unitPriceMinor\":4999,\"currency\":\"USD\",\"weightGrams\":250}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const resolved = pm.variables.replaceIn(pm.request.body.raw);",
+                  "pm.request.body.update(resolved);",
+                  "const data = JSON.parse(resolved);",
+                  "pm.collectionVariables.set(\"product_service_addVariant_sku\", data[\"sku\"]);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Edit variant details (SKU remains the identity)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/{{product_service_createProduct_productId}}/variants/{{product_service_addVariant_sku}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/product-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"variantName\":\"Matte Black\",\"optionValues\":{\"color\":\"Matte Black\"},\"weightGrams\":240}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Set variant price in minor currency units",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/{{product_service_createProduct_productId}}/variants/{{product_service_addVariant_sku}}/price",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/product-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"unitPriceMinor\":5999,\"currency\":\"USD\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Set variant status to ACTIVE",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/{{product_service_createProduct_productId}}/variants/{{product_service_addVariant_sku}}/status",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/product-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"ACTIVE\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Set product status to ACTIVE (activation requires an active variant and category hierarchy)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/{{product_service_createProduct_productId}}/status",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/product-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"ACTIVE\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Storefront products by category (follow nextCursor until null)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products?categoryId={{product_service_createRootCategory_categoryId}}&limit=25",
+            "header": [],
+            "description": "Source: http/product-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Staff catalog including drafts",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products?storefront=false&limit=25",
+            "header": [],
+            "description": "Source: http/product-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Checkout SKU lookup (requires active product, variant and category hierarchy)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/variants/{{product_service_addVariant_sku}}",
+            "header": [],
+            "description": "Source: http/product-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Set product status to INACTIVE (activation requires an active variant and category hierarchy)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/{{product_service_createProduct_productId}}/status",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/product-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"INACTIVE\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Set variant status to INACTIVE",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/{{product_service_createProduct_productId}}/variants/{{product_service_addVariant_sku}}/status",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/product-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"INACTIVE\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Set variant status to ARCHIVED",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/{{product_service_createProduct_productId}}/variants/{{product_service_addVariant_sku}}/status",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/product-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"ARCHIVED\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Set product status to ARCHIVED (activation requires an active variant and category hierarchy)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/{{product_service_createProduct_productId}}/status",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/product-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"ARCHIVED\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Set category status to INACTIVE",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/categories/{{product_service_createRootCategory_categoryId}}/status",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/product-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"INACTIVE\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Set category status to ARCHIVED",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/categories/{{product_service_createRootCategory_categoryId}}/status",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/product-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"ARCHIVED\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Validation: missing required fields (400 with field errors)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/products",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/product-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\" \",\"slug\":\"headphones\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Validation: negative price, invalid currency and empty option value (400)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/products/{{product_service_createProduct_productId}}/variants",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/product-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"sku\":\"INVALID\",\"unitPriceMinor\":-1,\"currency\":\"usd\",\"weightGrams\":-1,\"optionValues\":{\"color\":\"\"}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Validation: unsupported lifecycle status (400)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/products/categories/{{product_service_createRootCategory_categoryId}}/status",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/product-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"DELETED\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Validation: pagination must be between 1 and 100 (400)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products?limit=101",
+            "header": [],
+            "description": "Source: http/product-service.http. Run named prerequisites first."
+          }
+        }
+      ]
+    },
+    {
+      "name": "inventory-service",
+      "item": [
+        {
+          "name": "Reserve a complete order atomically (use a fresh order ID and key)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/inventory/reservations",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/inventory-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"orderId\":\"{{inventory_service_batchOrderId}}\",\"idempotencyKey\":\"{{inventory_service_batchIdempotencyKey}}\",\"items\":[{\"sku\":\"{{inventory_service_sku}}\",\"quantity\":2}]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set(\"inventory_service_reserveBatch_reservationId\", data[\"reservationId\"]);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Release complete order reservation (send Reserve a complete order first)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/inventory/reservations/{{inventory_service_reserveBatch_reservationId}}/release",
+            "header": [],
+            "description": "Source: http/inventory-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Checkout (Order + Inventory) / 1. Check available stock",
+          "request": {
+            "method": "GET",
+            "url": "{{checkoutBaseUrl}}/api/inventory/stock/{{inventory_service_sku}}/{{inventory_service_locationId}}",
+            "header": [],
+            "description": "Source: http/inventory-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Checkout (Order + Inventory) / 2. Create an order for two units",
+          "request": {
+            "method": "POST",
+            "url": "{{checkoutBaseUrl}}/api/orders",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Customer-Id",
+                "value": "{{inventory_service_customerId}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "description": "Source: http/inventory-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currency\": \"{{inventory_service_currency}}\",\n  \"items\": [\n    {\n      \"sku\": \"{{inventory_service_sku}}\",\n      \"quantity\": 2\n    }\n  ],\n  \"shippingAddress\": {\n    \"recipientName\": \"Demo Customer\",\n    \"line1\": \"12 Galle Road\",\n    \"city\": \"Colombo\",\n    \"postalCode\": \"00100\",\n    \"countryCode\": \"LK\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set(\"inventory_service_inventoryCheckout_orderId\", data[\"orderId\"]);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Checkout (Order + Inventory) / 3. Cancel the order",
+          "request": {
+            "method": "POST",
+            "url": "{{checkoutBaseUrl}}/api/orders/{{inventory_service_inventoryCheckout_orderId}}/cancel?reason=postman-demo",
+            "header": [],
+            "description": "Source: http/inventory-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Inventory only / 1. Check Spring Boot and DynamoDB health",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health/inventory-service",
+            "header": [],
+            "description": "Source: http/inventory-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Inventory only / 2. Create the warehouse",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/inventory/locations/{{inventory_service_locationId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/inventory-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Colombo Warehouse\",\n  \"countryCode\": \"LK\",\n  \"timezone\": \"Asia/Colombo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Inventory only / 3. Add five units",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/inventory/stock/{{inventory_service_sku}}/{{inventory_service_locationId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/inventory-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"onHandQty\": 5,\n  \"expectedVersion\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Inventory only / 4. Reserve two units",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/inventory/reserve",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/inventory-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"{{inventory_service_holdOrder}}\",\n  \"sku\": \"{{inventory_service_sku}}\",\n  \"locationId\": \"{{inventory_service_locationId}}\",\n  \"quantity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Inventory only / 5. Read the stock counts",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/inventory/stock/{{inventory_service_sku}}/{{inventory_service_locationId}}",
+            "header": [],
+            "description": "Source: http/inventory-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Inventory only / 6. Release the first order",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/inventory/release",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/inventory-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"{{inventory_service_holdOrder}}\",\n  \"sku\": \"{{inventory_service_sku}}\",\n  \"locationId\": \"{{inventory_service_locationId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Inventory only / 7. Reserve two units for a new order",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/inventory/reserve",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/inventory-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"{{inventory_service_saleOrder}}\",\n  \"sku\": \"{{inventory_service_sku}}\",\n  \"locationId\": \"{{inventory_service_locationId}}\",\n  \"quantity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Inventory only / 8. Confirm the sale",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/inventory/confirm",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/inventory-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"{{inventory_service_saleOrder}}\",\n  \"sku\": \"{{inventory_service_sku}}\",\n  \"locationId\": \"{{inventory_service_locationId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Inventory only / 9. Read the final stock counts",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/inventory/stock/{{inventory_service_sku}}/{{inventory_service_locationId}}",
+            "header": [],
+            "description": "Source: http/inventory-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Inventory only / 10. Ask for more units than are available (expect 409)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/inventory/reserve",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/inventory-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"ORDER-TOO-MANY\",\n  \"sku\": \"{{inventory_service_sku}}\",\n  \"locationId\": \"{{inventory_service_locationId}}\",\n  \"quantity\": 99\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "order-service",
+      "item": [
+        {
+          "name": "Create order: Product supplies names and prices on the server",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/orders",
+            "header": [
+              {
+                "key": "X-Customer-Id",
+                "value": "{{order_service_customerId}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "checkout-{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/order-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"currency\":\"USD\",\"items\":[{\"sku\":\"{{order_service_sku}}\",\"quantity\":2}],\"shippingAddress\":{\"recipientName\":\"Local Customer\",\"line1\":\"12 Galle Road\",\"city\":\"Colombo\",\"postalCode\":\"00100\",\"countryCode\":\"LK\"}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set(\"order_service_checkout_orderId\", data[\"orderId\"]);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read SQL-persisted order",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/orders/{{order_service_checkout_orderId}}",
+            "header": [],
+            "description": "Source: http/order-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Cancel and release Inventory stock",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/orders/{{order_service_checkout_orderId}}/cancel?reason=local-check",
+            "header": [],
+            "description": "Source: http/order-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "List orders for customer",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/orders?customerId={{order_service_customerId}}",
+            "header": [],
+            "description": "Source: http/order-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Retry pending reservation",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/orders/{{order_service_checkout_orderId}}/reserve",
+            "header": [],
+            "description": "Source: http/order-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Unknown customer (404)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/orders",
+            "header": [
+              {
+                "key": "X-Customer-Id",
+                "value": "missing-customer"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/order-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"currency\":\"USD\",\"items\":[{\"sku\":\"{{order_service_sku}}\",\"quantity\":1}],\"shippingAddress\":{\"recipientName\":\"Local Customer\",\"line1\":\"12 Galle Road\",\"city\":\"Colombo\",\"postalCode\":\"00100\",\"countryCode\":\"LK\"}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "notification-service",
+      "item": [
+        {
+          "name": "Notification Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health/notification-service",
+            "header": [],
+            "description": "Source: http/notification-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Generate Admin Token",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users/auth/dev-token",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/notification-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"subject\":\"notification-admin\",\"email\":\"admin@luxeretail.local\",\"roles\":[\"ADMIN\"]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set(\"notification_service_notificationAdminAuth_accessToken\", data[\"accessToken\"]);",
+                  "}",
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Generate Customer Token",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users/auth/dev-token",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/notification-service.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"subject\":\"notification-customer\",\"email\":\"customer@luxeretail.local\",\"roles\":[\"CUSTOMER\"]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set(\"notification_service_notificationCustomerAuth_accessToken\", data[\"accessToken\"]);",
+                  "}",
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Notification - Admin",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/notifications/events/{{notification_service_eventId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{notification_service_notificationAdminAuth_accessToken}}"
+              }
+            ],
+            "description": "Source: http/notification-service.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Get Notification - Unauthorized",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/notifications/events/{{notification_service_eventId}}",
+            "header": [],
+            "description": "Source: http/notification-service.http. Run named prerequisites first."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Notification - Customer Forbidden",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/notifications/events/{{notification_service_eventId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{notification_service_notificationCustomerAuth_accessToken}}"
+              }
+            ],
+            "description": "Source: http/notification-service.http. Run named prerequisites first."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "gateway",
+      "item": [
+        {
+          "name": "Gateway health",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/actuator/health",
+            "header": [],
+            "description": "Source: http/gateway.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Product service health through gateway",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health/product-service",
+            "header": [],
+            "description": "Source: http/gateway.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Browse categories through gateway",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/categories?parentCategoryId=root&limit=25",
+            "header": [],
+            "description": "Source: http/gateway.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Browse storefront products through gateway",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products?limit=25",
+            "header": [],
+            "description": "Source: http/gateway.http. Run named prerequisites first."
+          }
+        }
+      ]
+    },
+    {
+      "name": "integration",
+      "item": [
+        {
+          "name": "Gateway",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/actuator/health",
+            "header": [],
+            "description": "Source: http/integration.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "User",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health/user-service",
+            "header": [],
+            "description": "Source: http/integration.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Product",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health/product-service",
+            "header": [],
+            "description": "Source: http/integration.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Inventory",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health/inventory-service",
+            "header": [],
+            "description": "Source: http/integration.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Order",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health/order-service",
+            "header": [],
+            "description": "Source: http/integration.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Notification",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health/notification-service",
+            "header": [],
+            "description": "Source: http/integration.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Local-only token for manual API testing",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users/auth/dev-token",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/integration.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"subject\":\"local-integration\",\"roles\":[\"ADMIN\"]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "const data = pm.response.json();",
+                  "pm.collectionVariables.set(\"integration_localAuth_accessToken\", data[\"accessToken\"]);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Protected customer list",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/customers",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{integration_localAuth_accessToken}}"
+              }
+            ],
+            "description": "Source: http/integration.http. Run named prerequisites first."
+          }
+        },
+        {
+          "name": "Product validation (expected 400)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/products",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/integration.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Order validation (expected 400)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/orders",
+            "header": [
+              {
+                "key": "X-Customer-Id",
+                "value": "invalid-demo"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Source: http/integration.http. Run named prerequisites first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

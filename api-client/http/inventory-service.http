@@ -1,0 +1,133 @@
+# Requests use the gateway. Run prerequisites before requests that reference their responses.
+@baseUrl = http://localhost:8080
+@locationId = CMB-01
+@sku = PHONE-001
+@holdOrder = ORDER-001
+@saleOrder = ORDER-002
+@checkoutBaseUrl = http://localhost:8080
+@customerId = REPLACE_CUSTOMER_ID
+@currency = USD
+@batchOrderId = REPLACE_UNIQUE_ORDER_ID
+@batchIdempotencyKey = REPLACE_UNIQUE_KEY
+# Use a sellable SKU and matching currency from Product for checkout.
+
+### Reserve a complete order atomically (use a fresh order ID and key)
+# @name reserveBatch
+POST {{baseUrl}}/api/inventory/reservations
+Content-Type: application/json
+
+{"orderId":"{{batchOrderId}}","idempotencyKey":"{{batchIdempotencyKey}}","items":[{"sku":"{{sku}}","quantity":2}]}
+
+### Release complete order reservation (send Reserve a complete order first)
+POST {{baseUrl}}/api/inventory/reservations/{{reserveBatch.response.body.$.reservationId}}/release
+
+### Checkout (Order + Inventory) / 1. Check available stock
+GET {{checkoutBaseUrl}}/api/inventory/stock/{{sku}}/{{locationId}}
+
+### Checkout (Order + Inventory) / 2. Create an order for two units
+# @name inventoryCheckout
+POST {{checkoutBaseUrl}}/api/orders
+Content-Type: application/json
+X-Customer-Id: {{customerId}}
+Idempotency-Key: {{$guid}}
+
+{
+  "currency": "{{currency}}",
+  "items": [
+    {
+      "sku": "{{sku}}",
+      "quantity": 2
+    }
+  ],
+  "shippingAddress": {
+    "recipientName": "Demo Customer",
+    "line1": "12 Galle Road",
+    "city": "Colombo",
+    "postalCode": "00100",
+    "countryCode": "LK"
+  }
+}
+
+### Checkout (Order + Inventory) / 3. Cancel the order
+POST {{checkoutBaseUrl}}/api/orders/{{inventoryCheckout.response.body.$.orderId}}/cancel?reason=postman-demo
+
+### Inventory only / 1. Check Spring Boot and DynamoDB health
+GET {{baseUrl}}/health/inventory-service
+
+### Inventory only / 2. Create the warehouse
+PUT {{baseUrl}}/api/inventory/locations/{{locationId}}
+Content-Type: application/json
+
+{
+  "name": "Colombo Warehouse",
+  "countryCode": "LK",
+  "timezone": "Asia/Colombo"
+}
+
+### Inventory only / 3. Add five units
+PUT {{baseUrl}}/api/inventory/stock/{{sku}}/{{locationId}}
+Content-Type: application/json
+
+{
+  "onHandQty": 5,
+  "expectedVersion": 0
+}
+
+### Inventory only / 4. Reserve two units
+POST {{baseUrl}}/api/inventory/reserve
+Content-Type: application/json
+
+{
+  "orderId": "{{holdOrder}}",
+  "sku": "{{sku}}",
+  "locationId": "{{locationId}}",
+  "quantity": 2
+}
+
+### Inventory only / 5. Read the stock counts
+GET {{baseUrl}}/api/inventory/stock/{{sku}}/{{locationId}}
+
+### Inventory only / 6. Release the first order
+POST {{baseUrl}}/api/inventory/release
+Content-Type: application/json
+
+{
+  "orderId": "{{holdOrder}}",
+  "sku": "{{sku}}",
+  "locationId": "{{locationId}}"
+}
+
+### Inventory only / 7. Reserve two units for a new order
+POST {{baseUrl}}/api/inventory/reserve
+Content-Type: application/json
+
+{
+  "orderId": "{{saleOrder}}",
+  "sku": "{{sku}}",
+  "locationId": "{{locationId}}",
+  "quantity": 2
+}
+
+### Inventory only / 8. Confirm the sale
+POST {{baseUrl}}/api/inventory/confirm
+Content-Type: application/json
+
+{
+  "orderId": "{{saleOrder}}",
+  "sku": "{{sku}}",
+  "locationId": "{{locationId}}"
+}
+
+### Inventory only / 9. Read the final stock counts
+GET {{baseUrl}}/api/inventory/stock/{{sku}}/{{locationId}}
+
+### Inventory only / 10. Ask for more units than are available (expect 409)
+POST {{baseUrl}}/api/inventory/reserve
+Content-Type: application/json
+
+{
+  "orderId": "ORDER-TOO-MANY",
+  "sku": "{{sku}}",
+  "locationId": "{{locationId}}",
+  "quantity": 99
+}

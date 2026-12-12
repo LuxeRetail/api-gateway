@@ -13,7 +13,7 @@ docker compose up -d --build --no-deps api-gateway
 For a fresh local start, apply service-owned migrations explicitly:
 
 ```powershell
-docker compose up -d dynamodb
+docker compose up -d product-db
 docker compose build product-migrations
 docker compose run --rm --no-deps product-migrations up
 docker compose up -d --build product-service
@@ -25,8 +25,10 @@ Compose resolves product-service through `http://product-service:8082` on its in
 The host direct-service address remains http://localhost:8083. Container port 8082 and host port 8083
 are different sides of the same mapping; the gateway must use the container address.
 
-Use `api-client/gateway.http` with VS Code REST Client for gateway and upstream health checks.
-The full create/edit/lifecycle workflow is in `../product-service/api-client/product-service.http`,
+Use `api-client/http/gateway.http` with VS Code REST Client for gateway and upstream health checks.
+All service `.http` clients and the combined importable Postman collection JSON are indexed in
+[api-client/README.md](api-client/README.md).
+The full create/edit/lifecycle workflow is in `api-client/http/product-service.http`,
 which now defaults to the gateway address.
 
 | Address | Checks |

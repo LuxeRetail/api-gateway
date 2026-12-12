@@ -1,0 +1,35 @@
+# Requests use the gateway. Run prerequisites before requests that reference their responses.
+@baseUrl = http://localhost:8080
+@eventId = REPLACE_EVENT_ID
+
+### Notification Health Check
+GET {{baseUrl}}/health/notification-service
+
+### Generate Admin Token
+# @name notificationAdminAuth
+# @expectedStatus 200
+POST {{baseUrl}}/api/users/auth/dev-token
+Content-Type: application/json
+
+{"subject":"notification-admin","email":"admin@luxeretail.local","roles":["ADMIN"]}
+
+### Generate Customer Token
+# @name notificationCustomerAuth
+# @expectedStatus 200
+POST {{baseUrl}}/api/users/auth/dev-token
+Content-Type: application/json
+
+{"subject":"notification-customer","email":"customer@luxeretail.local","roles":["CUSTOMER"]}
+
+### Get Notification - Admin
+GET {{baseUrl}}/api/notifications/events/{{eventId}}
+Authorization: Bearer {{notificationAdminAuth.response.body.$.accessToken}}
+
+### Get Notification - Unauthorized
+# @expectedStatus 401
+GET {{baseUrl}}/api/notifications/events/{{eventId}}
+
+### Get Notification - Customer Forbidden
+# @expectedStatus 403
+GET {{baseUrl}}/api/notifications/events/{{eventId}}
+Authorization: Bearer {{notificationCustomerAuth.response.body.$.accessToken}}

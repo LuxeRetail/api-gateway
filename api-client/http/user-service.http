@@ -1,0 +1,222 @@
+@baseUrl = http://localhost:8080
+@roleCode = API_DEMO
+@permissionCode = catalog:read
+@principalKey = REPLACE_URL_ENCODED_PRINCIPAL_KEY
+@scopeRoleKey = REPLACE_URL_ENCODED_SCOPE_ROLE_KEY
+# Query values must be URL encoded (for example # becomes %23).
+# Run auth, customer, address and employee creation before dependent requests.
+
+### Local admin token
+# @name userAdminAuth
+POST {{baseUrl}}/api/users/auth/dev-token
+Content-Type: application/json
+
+{
+  "subject": "api-client-admin",
+  "roles": [
+    "ADMIN"
+  ]
+}
+
+### Current identity
+GET {{baseUrl}}/api/users/me
+Authorization: Bearer {{userAdminAuth.response.body.$.accessToken}}
+
+### Create customer
+# @name createCustomer
+POST {{baseUrl}}/api/users/customers
+Authorization: Bearer {{userAdminAuth.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "firstName": "API",
+  "lastName": "Customer",
+  "contactEmail": "client-{{$guid}}@luxeretail.local",
+  "locale": "en-US"
+}
+
+### List customers
+GET {{baseUrl}}/api/users/customers
+Authorization: Bearer {{userAdminAuth.response.body.$.accessToken}}
+
+### Get customer
+GET {{baseUrl}}/api/users/customers/{{createCustomer.response.body.$.customerId}}
+Authorization: Bearer {{userAdminAuth.response.body.$.accessToken}}
+
+### Update customer
+PATCH {{baseUrl}}/api/users/customers/{{createCustomer.response.body.$.customerId}}
+Authorization: Bearer {{userAdminAuth.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "firstName": "Updated",
+  "marketingOptIn": false
+}
+
+### Add customer address
+# @name createAddress
+POST {{baseUrl}}/api/users/customers/{{createCustomer.response.body.$.customerId}}/addresses
+Authorization: Bearer {{userAdminAuth.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "recipientName": "API Customer",
+  "line1": "12 Galle Road",
+  "city": "Colombo",
+  "postalCode": "00100",
+  "countryCode": "LK",
+  "setAsDefaultShipping": false
+}
+
+### List customer addresses
+GET {{baseUrl}}/api/users/customers/{{createCustomer.response.body.$.customerId}}/addresses
+Authorization: Bearer {{userAdminAuth.response.body.$.accessToken}}
+
+### Get customer address
+GET {{baseUrl}}/api/users/customers/{{createCustomer.response.body.$.customerId}}/addresses/{{createAddress.response.body.$.addressId}}
+Authorization: Bearer {{userAdminAuth.response.body.$.accessToken}}
+
+### Update customer address
+PUT {{baseUrl}}/api/users/customers/{{createCustomer.response.body.$.customerId}}/addresses/{{createAddress.response.body.$.addressId}}
+Authorization: Bearer {{userAdminAuth.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "recipientName": "API Customer",
+  "line1": "12 Galle Road",
+  "city": "Colombo",
+  "postalCode": "00100",
+  "countryCode": "LK",
+  "setAsDefaultShipping": false
+}
+
+### Delete customer address
+DELETE {{baseUrl}}/api/users/customers/{{createCustomer.response.body.$.customerId}}/addresses/{{createAddress.response.body.$.addressId}}
+Authorization: Bearer {{userAdminAuth.response.body.$.accessToken}}
+
+### Create employee
+# @name createEmployee
+POST {{baseUrl}}/api/users/employees
+Authorization: Bearer {{userAdminAuth.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "employeeNumber": "API-{{$guid}}",
+  "firstName": "API",
+  "lastName": "Employee",
+  "workEmail": "employee-{{$guid}}@luxeretail.local"
+}
+
+### List employees
+GET {{baseUrl}}/api/users/employees
+Authorization: Bearer {{userAdminAuth.response.body.$.accessToken}}
+
+### Get employee
+GET {{baseUrl}}/api/users/employees/{{createEmployee.response.body.$.employeeId}}
+Authorization: Bearer {{userAdminAuth.response.body.$.accessToken}}
+
+### Update employee
+PATCH {{baseUrl}}/api/users/employees/{{createEmployee.response.body.$.employeeId}}
+Authorization: Bearer {{userAdminAuth.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "jobTitle": "API tester"
+}
+
+### Onboard current identity as customer (use an unlinked identity)
+POST {{baseUrl}}/api/users/me/customer
+Authorization: Bearer {{userAdminAuth.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "firstName": "API",
+  "lastName": "Customer",
+  "contactEmail": "client-{{$guid}}@luxeretail.local",
+  "locale": "en-US"
+}
+
+### Create role
+POST {{baseUrl}}/api/users/roles
+Authorization: Bearer {{userAdminAuth.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "roleCode": "{{roleCode}}",
+  "name": "API demo role"
+}
+
+### List roles
+GET {{baseUrl}}/api/users/roles
+Authorization: Bearer {{userAdminAuth.response.body.$.accessToken}}
+
+### Get role
+GET {{baseUrl}}/api/users/roles/{{roleCode}}
+Authorization: Bearer {{userAdminAuth.response.body.$.accessToken}}
+
+### Add role permission
+POST {{baseUrl}}/api/users/roles/{{roleCode}}/permissions
+Authorization: Bearer {{userAdminAuth.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "permissionCode": "{{permissionCode}}"
+}
+
+### Remove role permission
+DELETE {{baseUrl}}/api/users/roles/{{roleCode}}/permissions/{{permissionCode}}
+Authorization: Bearer {{userAdminAuth.response.body.$.accessToken}}
+
+### Link principal to customer
+POST {{baseUrl}}/api/users/principals
+Authorization: Bearer {{userAdminAuth.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "issuer": "https://local.luxeretail.dev",
+  "subject": "api-client-linked",
+  "profileType": "CUSTOMER",
+  "profileId": "{{createCustomer.response.body.$.customerId}}"
+}
+
+### Get principal (set encoded principalKey)
+GET {{baseUrl}}/api/users/principals?principalKey={{principalKey}}
+Authorization: Bearer {{userAdminAuth.response.body.$.accessToken}}
+
+### Find principals by profile
+GET {{baseUrl}}/api/users/principals/by-profile/{{createCustomer.response.body.$.customerId}}
+Authorization: Bearer {{userAdminAuth.response.body.$.accessToken}}
+
+### Update principal status
+PATCH {{baseUrl}}/api/users/principals/status
+Authorization: Bearer {{userAdminAuth.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "principalKey": "https://local.luxeretail.dev#api-client-linked",
+  "status": "ACTIVE"
+}
+
+### Assign principal role
+POST {{baseUrl}}/api/users/principals/roles
+Authorization: Bearer {{userAdminAuth.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "principalKey": "https://local.luxeretail.dev#api-client-linked",
+  "roleCode": "{{roleCode}}",
+  "scopeType": "GLOBAL",
+  "scopeId": "*"
+}
+
+### List principal roles
+GET {{baseUrl}}/api/users/principals/roles?principalKey={{principalKey}}
+Authorization: Bearer {{userAdminAuth.response.body.$.accessToken}}
+
+### Revoke principal role (set encoded scopeRoleKey)
+DELETE {{baseUrl}}/api/users/principals/roles?principalKey={{principalKey}}&scopeRoleKey={{scopeRoleKey}}
+Authorization: Bearer {{userAdminAuth.response.body.$.accessToken}}
+
+### Principal audit events
+GET {{baseUrl}}/api/users/principals/audit?principalKey={{principalKey}}
+Authorization: Bearer {{userAdminAuth.response.body.$.accessToken}}

@@ -1,0 +1,32 @@
+@baseUrl = http://localhost:8080
+# Replace these with an active customer ID and sellable SKU from your local database.
+@customerId = REPLACE_CUSTOMER_ID
+@sku = REPLACE_SKU
+
+### Create order: Product supplies names and prices on the server
+# @name checkout
+POST {{baseUrl}}/api/orders
+X-Customer-Id: {{customerId}}
+Idempotency-Key: checkout-{{$guid}}
+Content-Type: application/json
+
+{"currency":"USD","items":[{"sku":"{{sku}}","quantity":2}],"shippingAddress":{"recipientName":"Local Customer","line1":"12 Galle Road","city":"Colombo","postalCode":"00100","countryCode":"LK"}}
+
+### Read SQL-persisted order
+GET {{baseUrl}}/api/orders/{{checkout.response.body.$.orderId}}
+
+### Cancel and release Inventory stock
+POST {{baseUrl}}/api/orders/{{checkout.response.body.$.orderId}}/cancel?reason=local-check
+
+### List orders for customer
+GET {{baseUrl}}/api/orders?customerId={{customerId}}
+
+### Retry pending reservation
+POST {{baseUrl}}/api/orders/{{checkout.response.body.$.orderId}}/reserve
+
+### Unknown customer (404)
+POST {{baseUrl}}/api/orders
+X-Customer-Id: missing-customer
+Content-Type: application/json
+
+{"currency":"USD","items":[{"sku":"{{sku}}","quantity":1}],"shippingAddress":{"recipientName":"Local Customer","line1":"12 Galle Road","city":"Colombo","postalCode":"00100","countryCode":"LK"}}

@@ -1,0 +1,206 @@
+@baseUrl = http://localhost:8080
+# Direct service alternative: http://localhost:8083; its health path is /actuator/health.
+@employeeId = EMP-001
+# Run requests from top to bottom. Run Create root category, Create draft product and Add draft variant once per demo.
+# Retirement examples at the end hide the product; create new records for another demo.
+# Staff endpoints are currently unprotected; authentication will be added later.
+
+### Product service health through gateway
+GET {{baseUrl}}/health/product-service
+
+### Create root category
+# @name createRootCategory
+POST {{baseUrl}}/api/products/categories
+Content-Type: application/json
+
+{
+  "employeeId": "{{employeeId}}",
+  "name": "Electronics",
+  "slug": "electronics"
+}
+
+### Create child category (send Create root category first)
+POST {{baseUrl}}/api/products/categories
+Content-Type: application/json
+
+{
+  "employeeId": "{{employeeId}}",
+  "name": "Headphones",
+  "slug": "headphones",
+  "parentCategoryId": "{{createRootCategory.response.body.$.categoryId}}"
+}
+
+
+### Missing employee ID (expected 400)
+POST {{baseUrl}}/api/products/categories
+Content-Type: application/json
+
+{
+  "name": "Invalid creator",
+  "slug": "invalid-creator"
+}
+
+
+### Get created category (send Create root category first)
+GET {{baseUrl}}/api/products/categories/{{createRootCategory.response.body.$.categoryId}}
+
+### Get unknown category (expected 404)
+GET {{baseUrl}}/api/products/categories/missing-category
+
+
+### Edit category
+PUT {{baseUrl}}/api/products/categories/{{createRootCategory.response.body.$.categoryId}}
+Content-Type: application/json
+
+{"name":"Consumer Electronics","slug":"consumer-electronics"}
+
+
+### Move category to the top level (or supply a parent ID)
+PUT {{baseUrl}}/api/products/categories/{{createRootCategory.response.body.$.categoryId}}/parent
+Content-Type: application/json
+
+{"parentCategoryId":null}
+
+
+### Set category status to ACTIVE
+PUT {{baseUrl}}/api/products/categories/{{createRootCategory.response.body.$.categoryId}}/status
+Content-Type: application/json
+
+{"status":"ACTIVE"}
+
+
+### Browse root categories (follow nextCursor until null, including empty pages)
+GET {{baseUrl}}/api/products/categories?parentCategoryId=root&limit=25
+
+### Browse active categories
+GET {{baseUrl}}/api/products/categories?status=ACTIVE&limit=25
+
+### Category breadcrumb
+GET {{baseUrl}}/api/products/categories/{{createRootCategory.response.body.$.categoryId}}/breadcrumb
+
+
+### Create draft product (send Create root category first)
+# @name createProduct
+POST {{baseUrl}}/api/products
+Content-Type: application/json
+
+{"categoryId":"{{createRootCategory.response.body.$.categoryId}}","name":"Wireless Headphones","slug":"wireless-headphones","description":"Over-ear headphones","brand":"LuxeRetail","employeeId":"{{employeeId}}"}
+
+
+### Get product including its variants and creator
+GET {{baseUrl}}/api/products/{{createProduct.response.body.$.productId}}
+
+
+### Edit product or change its category
+PUT {{baseUrl}}/api/products/{{createProduct.response.body.$.productId}}
+Content-Type: application/json
+
+{"categoryId":"{{createRootCategory.response.body.$.categoryId}}","name":"Wireless Headphones Pro","slug":"wireless-headphones-pro","description":"Updated description","brand":"LuxeRetail"}
+
+
+### Add draft variant (generates a unique SKU for this run)
+# @name addVariant
+POST {{baseUrl}}/api/products/{{createProduct.response.body.$.productId}}/variants
+Content-Type: application/json
+
+{"sku":"DEMO-{{$guid}}","variantName":"Black","optionValues":{"color":"Black"},"unitPriceMinor":4999,"currency":"USD","weightGrams":250}
+
+
+### Edit variant details (SKU remains the identity)
+PUT {{baseUrl}}/api/products/{{createProduct.response.body.$.productId}}/variants/{{addVariant.request.body.$.sku}}
+Content-Type: application/json
+
+{"variantName":"Matte Black","optionValues":{"color":"Matte Black"},"weightGrams":240}
+
+
+### Set variant price in minor currency units
+PUT {{baseUrl}}/api/products/{{createProduct.response.body.$.productId}}/variants/{{addVariant.request.body.$.sku}}/price
+Content-Type: application/json
+
+{"unitPriceMinor":5999,"currency":"USD"}
+
+
+### Set variant status to ACTIVE
+PUT {{baseUrl}}/api/products/{{createProduct.response.body.$.productId}}/variants/{{addVariant.request.body.$.sku}}/status
+Content-Type: application/json
+
+{"status":"ACTIVE"}
+
+
+### Set product status to ACTIVE (activation requires an active variant and category hierarchy)
+PUT {{baseUrl}}/api/products/{{createProduct.response.body.$.productId}}/status
+Content-Type: application/json
+
+{"status":"ACTIVE"}
+
+
+### Storefront products by category (follow nextCursor until null)
+GET {{baseUrl}}/api/products?categoryId={{createRootCategory.response.body.$.categoryId}}&limit=25
+
+### Staff catalog including drafts
+GET {{baseUrl}}/api/products?storefront=false&limit=25
+
+
+### Checkout SKU lookup (requires active product, variant and category hierarchy)
+GET {{baseUrl}}/api/products/variants/{{addVariant.request.body.$.sku}}
+### Set product status to INACTIVE (activation requires an active variant and category hierarchy)
+PUT {{baseUrl}}/api/products/{{createProduct.response.body.$.productId}}/status
+Content-Type: application/json
+
+{"status":"INACTIVE"}
+
+
+### Set variant status to INACTIVE
+PUT {{baseUrl}}/api/products/{{createProduct.response.body.$.productId}}/variants/{{addVariant.request.body.$.sku}}/status
+Content-Type: application/json
+
+{"status":"INACTIVE"}
+
+
+### Set variant status to ARCHIVED
+PUT {{baseUrl}}/api/products/{{createProduct.response.body.$.productId}}/variants/{{addVariant.request.body.$.sku}}/status
+Content-Type: application/json
+
+{"status":"ARCHIVED"}
+
+
+### Set product status to ARCHIVED (activation requires an active variant and category hierarchy)
+PUT {{baseUrl}}/api/products/{{createProduct.response.body.$.productId}}/status
+Content-Type: application/json
+
+{"status":"ARCHIVED"}
+
+
+### Set category status to INACTIVE
+PUT {{baseUrl}}/api/products/categories/{{createRootCategory.response.body.$.categoryId}}/status
+Content-Type: application/json
+
+{"status":"INACTIVE"}
+
+
+### Set category status to ARCHIVED
+PUT {{baseUrl}}/api/products/categories/{{createRootCategory.response.body.$.categoryId}}/status
+Content-Type: application/json
+
+{"status":"ARCHIVED"}
+
+### Validation: missing required fields (400 with field errors)
+POST {{baseUrl}}/api/products
+Content-Type: application/json
+
+{"name":" ","slug":"headphones"}
+
+### Validation: negative price, invalid currency and empty option value (400)
+POST {{baseUrl}}/api/products/{{createProduct.response.body.$.productId}}/variants
+Content-Type: application/json
+
+{"sku":"INVALID","unitPriceMinor":-1,"currency":"usd","weightGrams":-1,"optionValues":{"color":""}}
+
+### Validation: unsupported lifecycle status (400)
+PUT {{baseUrl}}/api/products/categories/{{createRootCategory.response.body.$.categoryId}}/status
+Content-Type: application/json
+
+{"status":"DELETED"}
+
+### Validation: pagination must be between 1 and 100 (400)
+GET {{baseUrl}}/api/products?limit=101
