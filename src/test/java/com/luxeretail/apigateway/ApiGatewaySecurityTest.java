@@ -82,6 +82,17 @@ class ApiGatewaySecurityTest {
     }
 
     @Test
+    void checkoutPreflight_allowsRequiredBusinessHeaders() {
+        webTestClient.options().uri("/api/orders")
+                .header(HttpHeaders.ORIGIN, "http://localhost:3000")
+                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST")
+                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS,
+                        "Authorization,Content-Type,X-Customer-Id,Idempotency-Key,X-Correlation-Id,traceparent,tracestate")
+                .exchange().expectStatus().isOk()
+                .expectHeader().valueEquals(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "http://localhost:3000");
+    }
+
+    @Test
     void cognitoValidator_validatesClientIdAndTokenUse() {
         String userClientId = "msfgcttasq0bfook4ii9d95sg";
         String m2mClientId = "m2m-notification-client";
