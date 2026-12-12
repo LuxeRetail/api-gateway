@@ -36,6 +36,8 @@ which now defaults to the gateway address.
 | `/api/products`, `/api/products/**` | Product/category business endpoints |
 
 Other service routes remain configured but require their services to be running.
+With the Docker profile, gateway DNS entries expire after five seconds so service
+containers can change addresses during a restart without leaving stale routes.
 Authentication, authorization and browser CORS policy are not configured in this local milestone.
 Do not expose the unauthenticated catalog APIs publicly.
 
