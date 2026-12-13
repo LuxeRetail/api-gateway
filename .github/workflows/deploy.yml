@@ -81,6 +81,19 @@ jobs:
           echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
           echo "skip=false" >> "$GITHUB_OUTPUT"
 
+      # Gate the deploy on the image itself. ECR scan-on-push is advisory; this
+      # step blocks a revision with unfixed critical vulnerabilities.
+      - name: Scan image
+        if: github.event_name != 'workflow_dispatch' || inputs.task_revision == ''
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: image
+          image-ref: ${{ steps.image.outputs.image }}
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          format: table
+
       - name: Register task definition
         if: github.event_name != 'workflow_dispatch' || inputs.task_revision == ''
         id: taskdef
