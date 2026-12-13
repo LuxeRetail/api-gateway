@@ -2,6 +2,7 @@
 import json
 import os
 import subprocess
+import time
 
 
 def aws(*args):
@@ -17,7 +18,7 @@ def main():
         raise RuntimeError("ECS service missing: apply the prod foundation first")
     current = result["services"][0]
     family = current["taskDefinition"].split("/")[-1].rsplit(":", 1)[0]
-    # Pick up the newest Terraform configuration, then replace only its image.
+    # Pick up the newest CloudFormation configuration, then replace only its image.
     task = aws("ecs", "describe-task-definition", "--task-definition", family)["taskDefinition"]
     for field in ("taskDefinitionArn", "revision", "status", "requiresAttributes",
                   "compatibilities", "registeredAt", "registeredBy", "deregisteredAt"):
@@ -34,12 +35,18 @@ def main():
         "--task-definition", revision, "--desired-count", str(max(1, current["desiredCount"])))
     subprocess.run(["aws", "ecs", "wait", "services-stable", "--cluster", cluster,
                     "--services", service], check=True)
-    deployed = aws("ecs", "describe-services", "--cluster", cluster, "--services", service)["services"][0]
-    primary = [item for item in deployed["deployments"] if item["status"] == "PRIMARY"]
-    if (deployed["taskDefinition"] != revision or not primary
-            or primary[0].get("rolloutState") != "COMPLETED"
-            or deployed["runningCount"] < deployed["desiredCount"]):
-        raise RuntimeError("Requested revision did not become healthy; inspect ECS events and CloudWatch")
+    deadline = time.monotonic() + 300
+    while True:
+        deployed = aws("ecs", "describe-services", "--cluster", cluster, "--services", service)["services"][0]
+        primary = next((item for item in deployed["deployments"] if item["status"] == "PRIMARY"), None)
+        state = primary.get("rolloutState") if primary else None
+        if deployed["taskDefinition"] != revision or state == "FAILED":
+            raise RuntimeError("Requested revision failed or rolled back; inspect ECS events and CloudWatch")
+        if state == "COMPLETED" and deployed["runningCount"] >= deployed["desiredCount"]:
+            break
+        if time.monotonic() >= deadline:
+            raise RuntimeError("Requested revision did not become healthy; inspect ECS events and CloudWatch")
+        time.sleep(10)
     print(f"Verified {service}: {revision} ({image})")
 
 
