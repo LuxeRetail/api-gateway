@@ -43,7 +43,7 @@ public class BusinessAuthorizationFilter {
                 }
                 return client.get().uri(users + "/api/users/me")
                         .headers(headers -> headers.setBearerAuth(jwt.getTokenValue()))
-                        .retrieve().bodyToMono(com.fasterxml.jackson.databind.JsonNode.class)
+                        .retrieve().bodyToMono(tools.jackson.databind.JsonNode.class)
                         .timeout(Duration.ofSeconds(5))
                         .flatMap(me -> {
                             String customer = me.path("customerProfile").path("customerId").asText("");
@@ -62,7 +62,7 @@ public class BusinessAuthorizationFilter {
                             try { java.util.UUID.fromString(id); }
                             catch (IllegalArgumentException invalid) { return Mono.error(new ResponseStatusException(HttpStatus.BAD_REQUEST)); }
                             return client.get().uri(orders + "/api/orders/" + id).retrieve()
-                                    .bodyToMono(com.fasterxml.jackson.databind.JsonNode.class).timeout(Duration.ofSeconds(5))
+                                    .bodyToMono(tools.jackson.databind.JsonNode.class).timeout(Duration.ofSeconds(5))
                                     .flatMap(snapshot -> customer.equals(snapshot.path("customerId").asText())
                                             ? chain.filter(exchange.mutate().request(request.build()).build())
                                             : Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN)));
