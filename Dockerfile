@@ -5,7 +5,10 @@ COPY src ./src
 RUN --mount=type=cache,target=/root/.m2,sharing=locked mvn -B -ntp package
 
 FROM eclipse-temurin:17-jre
-RUN command -v curl
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* \
+    && command -v curl
 WORKDIR /app
 COPY --from=build /src/target/app.jar app.jar
 COPY dns.security /app/dns.security
