@@ -1,4 +1,4 @@
-name: Verify and deploy AWS trial
+name: Verify and deploy AWS prod
 on:
   pull_request:
   push:
@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: aws-trial-${{ github.ref }}
+  group: aws-prod-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   verify:
@@ -62,7 +62,7 @@ jobs:
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    environment: trial
+    environment: prod
     permissions:
       contents: read
     env:
@@ -83,9 +83,9 @@ jobs:
           aws-region: ${{ vars.AWS_REGION }}
       - name: Validate deployment destination
         run: |
-          test "$ECS_CLUSTER" = "luxeretail-trial"
+          test "$ECS_CLUSTER" = "luxeretail-prod"
           test "$ECS_SERVICE" = "${{ github.event.repository.name }}"
-          test "$ECR_REPOSITORY" = "luxeretail-trial/$ECS_SERVICE"
+          test "$ECR_REPOSITORY" = "luxeretail-prod/$ECS_SERVICE"
       - name: Publish scanned image
         id: image
         env:

@@ -14,7 +14,7 @@ def main():
     cluster, service, image = (os.environ[key] for key in ("ECS_CLUSTER", "ECS_SERVICE", "IMAGE_URI"))
     result = aws("ecs", "describe-services", "--cluster", cluster, "--services", service)
     if result.get("failures") or len(result.get("services", [])) != 1:
-        raise RuntimeError("ECS service missing: apply the trial foundation first")
+        raise RuntimeError("ECS service missing: apply the prod foundation first")
     current = result["services"][0]
     family = current["taskDefinition"].split("/")[-1].rsplit(":", 1)[0]
     # Pick up the newest Terraform configuration, then replace only its image.
