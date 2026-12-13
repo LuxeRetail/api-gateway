@@ -66,7 +66,7 @@ jobs:
           exit-code: '0'
       - name: Upload Trivy results to code scanning
         if: always() && hashFiles('trivy-sarif/*.sarif') != ''
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: trivy-sarif/
           category: trivy
@@ -76,7 +76,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - uses: github/codeql-action/init@v3
+      - uses: github/codeql-action/init@v4
         with:
           languages: java-kotlin
           queries: security-extended
@@ -87,7 +87,7 @@ jobs:
           cache: maven
       - name: Compile for analysis
         run: mvn -B -ntp -DskipTests package
-      - uses: github/codeql-action/analyze@v3
+      - uses: github/codeql-action/analyze@v4
 
   dependency-review:
     if: github.event_name == 'pull_request'
