@@ -14,8 +14,17 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+      SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+      SONAR_QUALITY_GATE_WAIT: ${{ vars.SONAR_QUALITY_GATE_WAIT }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # SonarCloud blames new lines; shallow clones break its SCM integration.
+          fetch-depth: 0
 
       - uses: actions/setup-java@v4
         with:
@@ -23,5 +32,29 @@ jobs:
           java-version: '17'
           cache: maven
 
-      - name: Build and test
+      # JaCoCo (pom.xml) writes target/site/jacoco/jacoco.xml during verify.
+      - name: Build, test and measure coverage
         run: mvn -B -ntp verify
+
+      # Activated by repository settings: secret SONAR_TOKEN and variable
+      # SONAR_ORGANIZATION. Without them the job still builds, so a fork or a
+      # fresh clone is not blocked while SonarCloud is being set up.
+      - name: SonarCloud analysis
+        if: env.SONAR_TOKEN != '' && env.SONAR_ORGANIZATION != ''
+        env:
+          PROJECT_KEY: ${{ env.SONAR_PROJECT_KEY }}
+        run: |
+          KEY="${PROJECT_KEY:-${GITHUB_REPOSITORY//\//_}}"
+          mvn -B -ntp sonar:sonar \
+            -Dsonar.host.url=https://sonarcloud.io \
+            -Dsonar.organization="$SONAR_ORGANIZATION" \
+            -Dsonar.projectKey="$KEY" \
+            -Dsonar.qualitygate.wait="${SONAR_QUALITY_GATE_WAIT:-false}"
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: target/surefire-reports
+          if-no-files-found: ignore

@@ -15,6 +15,7 @@ on:
 permissions:
   id-token: write
   contents: read
+  security-events: write
 
 concurrency:
   group: deploy-${{ github.repository }}
@@ -31,6 +32,7 @@ env:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     environment: production
     steps:
       - uses: actions/checkout@v4
@@ -70,12 +72,16 @@ jobs:
           TAG="${INPUT_TAG:-$GITHUB_SHA}"
           IMAGE="$REGISTRY/$ECR_REPOSITORY:$TAG"
 
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
           if [ -z "$INPUT_TAG" ]; then
-            aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
             docker build -t "$IMAGE" .
             docker push "$IMAGE"
             docker tag "$IMAGE" "$REGISTRY/$ECR_REPOSITORY:latest"
             docker push "$REGISTRY/$ECR_REPOSITORY:latest"
+          else
+            # Deploying an existing tag: fetch it so Trivy can scan the exact
+            # bytes that are about to be released.
+            docker pull "$IMAGE"
           fi
 
           echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
@@ -83,7 +89,7 @@ jobs:
 
       # Gate the deploy on the image itself. ECR scan-on-push is advisory; this
       # step blocks a revision with unfixed critical vulnerabilities.
-      - name: Scan image
+      - name: Scan image (deploy gate)
         if: github.event_name != 'workflow_dispatch' || inputs.task_revision == ''
         uses: aquasecurity/trivy-action@v0.36.0
         with:
@@ -93,6 +99,27 @@ jobs:
           ignore-unfixed: true
           exit-code: '1'
           format: table
+
+      # Same image, full HIGH+CRITICAL report for the Security tab. Advisory
+      # (exit-code 0) so one inherited base-image CVE does not hide the rest.
+      - name: Scan image (SARIF)
+        if: always() && steps.image.outputs.image != '' && (github.event_name != 'workflow_dispatch' || inputs.task_revision == '')
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ steps.image.outputs.image }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          format: sarif
+          output: trivy-image.sarif
+          exit-code: '0'
+
+      - name: Upload image scan to code scanning
+        if: always() && hashFiles('trivy-image.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-image.sarif
+          category: trivy-image
 
       - name: Register task definition
         if: github.event_name != 'workflow_dispatch' || inputs.task_revision == ''
@@ -152,7 +179,7 @@ jobs:
         env:
           SMOKE_URL: ${{ vars.SMOKE_URL }}
         run: |
-          for attempt in $(seq 1 10); do
+          for _ in $(seq 1 10); do
             if curl -fsS "$SMOKE_URL"; then
               exit 0
             fi
