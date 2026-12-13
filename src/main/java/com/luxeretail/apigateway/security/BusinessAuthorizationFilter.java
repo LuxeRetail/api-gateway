@@ -33,7 +33,8 @@ public class BusinessAuthorizationFilter {
             boolean inventory = path.equals("/api/inventory") || path.startsWith("/api/inventory/");
             boolean catalogWrite = (path.equals("/api/products") || path.startsWith("/api/products/"))
                     && exchange.getRequest().getMethod() != HttpMethod.GET;
-            if (!order && !inventory && !catalogWrite) { return chain.filter(exchange); }
+            boolean unpublishedCatalogRead = CatalogVisibility.isUnpublishedRead(exchange.getRequest());
+            if (!order && !inventory && !catalogWrite && !unpublishedCatalogRead) { return chain.filter(exchange); }
             return exchange.getPrincipal().cast(JwtAuthenticationToken.class).flatMap(authentication -> {
                 var jwt = authentication.getToken();
                 if (hasRole(jwt.getClaims(), "ADMIN", "STAFF")) { return chain.filter(exchange); }

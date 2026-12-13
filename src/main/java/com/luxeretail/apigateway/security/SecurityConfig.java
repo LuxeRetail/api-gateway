@@ -25,6 +25,7 @@ import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusReactiveJwtDecoder;
 import org.springframework.security.oauth2.jwt.ReactiveJwtDecoder;
 import org.springframework.security.web.server.SecurityWebFilterChain;
+import org.springframework.security.web.server.util.matcher.ServerWebExchangeMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.reactive.CorsConfigurationSource;
 import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
@@ -44,6 +45,9 @@ public class SecurityConfig {
                 .authorizeExchange(exchanges -> {
                     exchanges.pathMatchers(HttpMethod.OPTIONS, "/**").permitAll();
                     exchanges.pathMatchers("/actuator/health", "/actuator/health/**", "/health/**").permitAll();
+                    exchanges.matchers(exchange -> CatalogVisibility.isUnpublishedRead(exchange.getRequest())
+                            ? ServerWebExchangeMatcher.MatchResult.match()
+                            : ServerWebExchangeMatcher.MatchResult.notMatch()).authenticated();
                     exchanges.pathMatchers(HttpMethod.GET, "/api/products", "/api/products/**").permitAll();
                     if ("local".equalsIgnoreCase(securityMode)) {
                         exchanges.pathMatchers(HttpMethod.POST, "/api/users/auth/dev-token").permitAll();

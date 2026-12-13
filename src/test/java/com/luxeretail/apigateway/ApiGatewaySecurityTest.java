@@ -70,6 +70,19 @@ class ApiGatewaySecurityTest {
     }
 
     @Test
+    void unpublishedProductListing_requiresSignIn() {
+        webTestClient.get()
+                .uri("/api/products?storefront=false")
+                .exchange()
+                .expectStatus().isUnauthorized();
+
+        webTestClient.get()
+                .uri("/api/products?storefront=FALSE&status=DRAFT")
+                .exchange()
+                .expectStatus().isUnauthorized();
+    }
+
+    @Test
     void corsPreflight_allowsConfiguredOrigin() {
         webTestClient.options()
                 .uri("/api/users/me")
