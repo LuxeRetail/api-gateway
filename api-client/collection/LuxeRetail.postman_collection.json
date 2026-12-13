@@ -1897,7 +1897,7 @@
             "description": "Expected HTTP 400. Database: No variant row. Source: http/manual-testing.http.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"sku\": \"MANUAL-{{manual_runId}}\",\n  \"variantName\": \"Black\",\n  \"optionValues\": {\n    \"color\": \"Black\"\n  },\n  \"unitPriceMinor\": -1,\n  \"currency\": \"USD\",\n  \"weightGrams\": 250\n}",
+              "raw": "{\n  \"sku\": \"MANUAL-{{manual_runId}}\",\n  \"variantName\": \"Black\",\n  \"optionValues\": {\n    \"color\": \"Black\"\n  },\n  \"unitPriceMinor\": -1,\n  \"currency\": \"USD\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1931,7 +1931,7 @@
             "description": "Expected HTTP 201. Database: product_variants + products.variant_skus. Source: http/manual-testing.http.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"sku\": \"MANUAL-{{manual_runId}}\",\n  \"variantName\": \"Black\",\n  \"optionValues\": {\n    \"color\": \"Black\"\n  },\n  \"unitPriceMinor\": 4999,\n  \"currency\": \"USD\",\n  \"weightGrams\": 250\n}",
+              "raw": "{\n  \"sku\": \"MANUAL-{{manual_runId}}\",\n  \"variantName\": \"Black\",\n  \"optionValues\": {\n    \"color\": \"Black\"\n  },\n  \"unitPriceMinor\": 4999,\n  \"currency\": \"USD\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1965,7 +1965,7 @@
             "description": "Expected HTTP 409. Database: No duplicate variant. Source: http/manual-testing.http.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"sku\": \"MANUAL-{{manual_runId}}\",\n  \"variantName\": \"Black\",\n  \"optionValues\": {\n    \"color\": \"Black\"\n  },\n  \"unitPriceMinor\": 4999,\n  \"currency\": \"USD\",\n  \"weightGrams\": 250\n}",
+              "raw": "{\n  \"sku\": \"MANUAL-{{manual_runId}}\",\n  \"variantName\": \"Black\",\n  \"optionValues\": {\n    \"color\": \"Black\"\n  },\n  \"unitPriceMinor\": 4999,\n  \"currency\": \"USD\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1999,7 +1999,7 @@
             "description": "Expected HTTP 204. Database: variant attributes updated. Source: http/manual-testing.http.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"variantName\": \"Matte Black\",\n  \"optionValues\": {\n    \"color\": \"Matte Black\"\n  },\n  \"weightGrams\": 240\n}",
+              "raw": "{\n  \"variantName\": \"Matte Black\",\n  \"optionValues\": {\n    \"color\": \"Matte Black\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5059,7 +5059,7 @@
             "description": "Source: http/product-service.http. Run named prerequisites first.",
             "body": {
               "mode": "raw",
-              "raw": "{\"sku\":\"DEMO-{{$guid}}\",\"variantName\":\"Black\",\"optionValues\":{\"color\":\"Black\"},\"unitPriceMinor\":4999,\"currency\":\"USD\",\"weightGrams\":250}",
+              "raw": "{\"sku\":\"DEMO-{{$guid}}\",\"variantName\":\"Black\",\"optionValues\":{\"color\":\"Black\"},\"unitPriceMinor\":4999,\"currency\":\"USD\"}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5096,7 +5096,7 @@
             "description": "Source: http/product-service.http. Run named prerequisites first.",
             "body": {
               "mode": "raw",
-              "raw": "{\"variantName\":\"Matte Black\",\"optionValues\":{\"color\":\"Matte Black\"},\"weightGrams\":240}",
+              "raw": "{\"variantName\":\"Matte Black\",\"optionValues\":{\"color\":\"Matte Black\"}}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5376,7 +5376,7 @@
             "description": "Source: http/product-service.http. Run named prerequisites first.",
             "body": {
               "mode": "raw",
-              "raw": "{\"sku\":\"INVALID\",\"unitPriceMinor\":-1,\"currency\":\"usd\",\"weightGrams\":-1,\"optionValues\":{\"color\":\"\"}}",
+              "raw": "{\"sku\":\"INVALID\",\"unitPriceMinor\":-1,\"currency\":\"usd\",\"optionValues\":{\"color\":\"\"}}",
               "options": {
                 "raw": {
                   "language": "json"

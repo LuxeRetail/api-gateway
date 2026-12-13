@@ -543,8 +543,7 @@ Content-Type: application/json
     "color": "Black"
   },
   "unitPriceMinor": -1,
-  "currency": "USD",
-  "weightGrams": 250
+  "currency": "USD"
 }
 
 ### 056 Product: Add variant
@@ -560,8 +559,7 @@ Content-Type: application/json
     "color": "Black"
   },
   "unitPriceMinor": 4999,
-  "currency": "USD",
-  "weightGrams": 250
+  "currency": "USD"
 }
 
 ### 057 Product: Duplicate SKU rejected
@@ -577,8 +575,7 @@ Content-Type: application/json
     "color": "Black"
   },
   "unitPriceMinor": 4999,
-  "currency": "USD",
-  "weightGrams": 250
+  "currency": "USD"
 }
 
 ### 058 Product: Edit variant
@@ -591,8 +588,7 @@ Content-Type: application/json
   "variantName": "Matte Black",
   "optionValues": {
     "color": "Matte Black"
-  },
-  "weightGrams": 240
+  }
 }
 
 ### 059 Product: Set variant price

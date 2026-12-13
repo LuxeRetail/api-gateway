@@ -1,0 +1,2 @@
+networkaddress.cache.ttl=10
+networkaddress.cache.negative.ttl=1

@@ -103,14 +103,14 @@ Content-Type: application/json
 POST {{baseUrl}}/api/products/{{createProduct.response.body.$.productId}}/variants
 Content-Type: application/json
 
-{"sku":"DEMO-{{$guid}}","variantName":"Black","optionValues":{"color":"Black"},"unitPriceMinor":4999,"currency":"USD","weightGrams":250}
+{"sku":"DEMO-{{$guid}}","variantName":"Black","optionValues":{"color":"Black"},"unitPriceMinor":4999,"currency":"USD"}
 
 
 ### Edit variant details (SKU remains the identity)
 PUT {{baseUrl}}/api/products/{{createProduct.response.body.$.productId}}/variants/{{addVariant.request.body.$.sku}}
 Content-Type: application/json
 
-{"variantName":"Matte Black","optionValues":{"color":"Matte Black"},"weightGrams":240}
+{"variantName":"Matte Black","optionValues":{"color":"Matte Black"}}
 
 
 ### Set variant price in minor currency units
@@ -194,7 +194,7 @@ Content-Type: application/json
 POST {{baseUrl}}/api/products/{{createProduct.response.body.$.productId}}/variants
 Content-Type: application/json
 
-{"sku":"INVALID","unitPriceMinor":-1,"currency":"usd","weightGrams":-1,"optionValues":{"color":""}}
+{"sku":"INVALID","unitPriceMinor":-1,"currency":"usd","optionValues":{"color":""}}
 
 ### Validation: unsupported lifecycle status (400)
 PUT {{baseUrl}}/api/products/categories/{{createRootCategory.response.body.$.categoryId}}/status
