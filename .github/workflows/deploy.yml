@@ -85,7 +85,7 @@ jobs:
       # step blocks a revision with unfixed critical vulnerabilities.
       - name: Scan image
         if: github.event_name != 'workflow_dispatch' || inputs.task_revision == ''
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: image
           image-ref: ${{ steps.image.outputs.image }}
